@@ -79,7 +79,10 @@ FALLBACK_CPU = False
 base = f"mujoco=={PINS['mujoco']} mujoco-mjx=={PINS['mujoco-mjx']} brax=={PINS['brax']} flax=={PINS['flax']} " \\
        "gymnasium>=1.1 imageio imageio-ffmpeg h5py matplotlib"
 if GPU_NAME:
+    # Kaggle preinstalls jax-cuda13 plugins (0.11.x) that clash with jaxlib 0.12.x (PJRT ALREADY_EXISTS) -> remove all first
+    sh("pip uninstall -y -q jax-cuda13-plugin jax-cuda13-pjrt jax-cuda12-plugin jax-cuda12-pjrt jax jaxlib", quiet=True)
     r = sh(f'pip install -q "jax[cuda12]=={PINS["jax"]}" {base}', quiet=True)
+    sh("pip list 2>/dev/null | grep -i -E '^jax'")
     probe = sh('python -c "import jax; d=jax.devices(); print(jax.__version__, d); '
                'assert jax.default_backend()==\\'gpu\\', jax.default_backend()"')
     if r.returncode or probe.returncode:
@@ -124,6 +127,8 @@ if not FALLBACK_CPU:
 if FALLBACK_CPU:
     rc = run(f"--smoke --out {OUT}/cpu_smoke", "cpu_smoke.log")
     print("CPU smoke exit code", rc, "(a smoke run proves the pipeline, it says nothing about learning)")
+    if GPU_NAME:
+        raise SystemExit("!! GPU session fell back to CPU smoke: no training happened. Marking this version as failed.")
 print(f"total wall time {(time.time() - T0) / 3600:.2f} h")
 """),
         code("""

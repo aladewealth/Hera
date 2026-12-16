@@ -9,4 +9,4 @@ if ENV_ID not in gym.registry:
     gym.register(id=ENV_ID, entry_point="hera.envs.plate_clean_env:HERADualArmPlateCleanEnv")
 
 __all__ = ["ENV_ID", "HERAConfig"]
-__version__ = "0.1.0"
+__version__ = "0.2.0"

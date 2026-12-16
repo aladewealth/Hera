@@ -1,0 +1,7 @@
+{
+  "condition": "C",
+  "curriculum": "plate_free",
+  "reset_noise": true,
+  "terminate_on_success": false,
+  "max_episode_steps": 600
+}

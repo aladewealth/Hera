@@ -107,7 +107,8 @@ def test_cells_recolor_with_cleaning():
 
 
 def test_scripted_wiper_reaches_90_percent_plate_fixed():
-    env = make(curriculum="plate_fixed")
+    # legacy v0.1 expert: it stops mid-plate, so the v0.2 final-state clause is switched off for this check
+    env = make(curriculum="plate_fixed", require_final_state=False)
     env.reset(seed=0)
     expert = ScriptedWiper(env, track_plate=False)
     for _ in range(500):
@@ -130,16 +131,35 @@ def test_safety_force_limit_terminates():
     assert info["reward_terms"]["safety"] == -env.unwrapped.cfg.safety_penalty
 
 
-def test_safety_arm_collision_terminates():
-    env = make()
-    env.reset(seed=0)
-    a = np.zeros(14, np.float32)
-    a[0], a[7] = 1.0, -1.0                                           # drive the two grippers into each other
-    for _ in range(150):
+def _drive_tools_together(env, steps=200):
+    u = env.unwrapped
+    for _ in range(steps):
+        pl, pr = (u.data.site_xpos[s].copy() for s in u.ids.ee_sites)
+        mid = (pl + pr) / 2
+        a = np.zeros(14, np.float32)
+        a[0:3] = np.clip((mid - pl) / 0.01, -1, 1)
+        a[7:10] = np.clip((mid - pr) / 0.01, -1, 1)
         _, _, term, _, info = env.step(a)
         if term:
-            break
+            return True, info
+    return False, info
+
+
+def test_safety_arm_collision_terminates():
+    env = make(min_tool_separation=0.0)                              # intervention off: the termination must fire
+    env.reset(seed=0)
+    term, info = _drive_tools_together(env)
     assert term and info["safety_violation"] in ("arm_collision", "force_limit")
+
+
+def test_tool_separation_intervention_prevents_collision():
+    env = make(min_tool_separation=0.25)                             # wide enough to keep the housings apart
+    env.reset(seed=0)
+    term, info = _drive_tools_together(env, steps=120)
+    assert not term and info["safety_interventions"] > 0
+    u = env.unwrapped
+    (pl, _), (pr, _) = u.targets
+    assert np.linalg.norm(pl[:2] - pr[:2]) >= 0.25 - 1e-9
 
 
 def test_workspace_clamp_is_an_intervention_not_a_termination():

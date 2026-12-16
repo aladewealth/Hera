@@ -4,3 +4,9 @@ __pycache__/
 runs/
 data/
 *.egg-info/
+.tools/
+*.env
+.env*
+*.pem
+*.key
+hera_frames/

@@ -1,0 +1,7 @@
+{
+  "condition": "A",
+  "curriculum": "plate_fixed",
+  "reset_noise": true,
+  "terminate_on_success": false,
+  "max_episode_steps": 600
+}

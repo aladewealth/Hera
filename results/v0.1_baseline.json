@@ -1,0 +1,13 @@
+{
+  "version": "v0.1",
+  "commit": "6411361",
+  "git_tag": "v0.1",
+  "frozen": true,
+  "note": "Copied from the v0.1 README. Produced by the v0.1 ScriptedWiper (left arm presses down on the rim with closed fingers, no grasp) on the v0.1 plate (flat disk, no lip, stiff sponge contact). Success then = coverage>=0.9 & current plate deviation<1 & no violation; no final-state clause. Not directly comparable to v0.2 numbers.",
+  "results": {
+    "plate_fixed_full_sweep": {"episodes": 10, "mean_coverage": 1.0, "success": "10/10", "steps": 171},
+    "plate_fixed_early_stop": {"episodes": 10, "mean_coverage": 0.905, "success": "10/10", "note": "episode ended at 90% coverage (step 146); 90% was in the controller loop"},
+    "plate_free": {"episodes": 10, "mean_coverage": 0.417, "success": "0/10", "safety": {"arm_collision": 10}},
+    "plate_randomized": {"episodes": 10, "mean_coverage": 0.794, "min_coverage": 0.439, "success": "5/10", "safety": {"arm_collision": 3}, "note": "other failures drifted past the stability tolerance"}
+  }
+}

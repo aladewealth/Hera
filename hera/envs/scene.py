@@ -37,6 +37,8 @@ class SceneIds:
     cell_local_xy: np.ndarray    # (N, 2) cell centres in plate frame
     plate_body: int
     plate_geom: int
+    plate_geoms: np.ndarray      # disk + lip segments (every collidable plate geom)
+    finger_bodies: tuple         # per arm: (left_finger_link, right_finger_link) body ids
     plate_qpos: int              # qpos address of plate free joint
     plate_qvel: int
     plate_eq: int
@@ -81,6 +83,18 @@ def build_model(cfg: HERAConfig) -> tuple[mujoco.MjModel, SceneIds]:
                    size=[cfg.plate_radius, cfg.plate_half_height, 0], mass=cfg.plate_mass,
                    rgba=[0.82, 0.84, 0.88, 1], contype=2, conaffinity=3, condim=3,
                    friction=[cfg.plate_surface_friction, 0.005, 0.0001])
+    # v0.2 graspable rim lip: a ring of thin boxes standing on the plate's outer edge (part of the plate body,
+    # massless so the plate's mass/inertia are unchanged). Same collision bits as the disk.
+    r_lip = cfg.plate_radius - cfg.lip_thickness / 2
+    seg_half = r_lip * np.pi / cfg.lip_segments * 1.04
+    for k in range(cfg.lip_segments):
+        th = 2 * np.pi * k / cfg.lip_segments
+        plate.add_geom(name=f"lip_{k}", type=mujoco.mjtGeom.mjGEOM_BOX,
+                       pos=[r_lip * np.cos(th), r_lip * np.sin(th), cfg.plate_half_height + cfg.lip_height / 2],
+                       quat=[np.cos(th / 2), 0, 0, np.sin(th / 2)],
+                       size=[cfg.lip_thickness / 2, seg_half, cfg.lip_height / 2], density=0,
+                       rgba=[0.74, 0.76, 0.82, 1], contype=2, conaffinity=3, condim=3,
+                       friction=[cfg.plate_surface_friction, 0.005, 0.0001])
     plate.add_site(name="plate_center", pos=[0, 0, cfg.plate_half_height], size=[0.005, 0, 0])
     xy = cell_layout(cfg)
     half = cfg.cell_size / 2 * 0.92
@@ -101,8 +115,22 @@ def build_model(cfg: HERAConfig) -> tuple[mujoco.MjModel, SceneIds]:
     sponge = spec.body("right/gripper_link").add_body(name="sponge", pos=[sx, 0, -0.003])
     sponge.add_geom(name="sponge_geom", type=mujoco.mjtGeom.mjGEOM_BOX, size=[hx, hy, hz], mass=0.02,
                     rgba=[0.98, 0.85, 0.15, 1], contype=2, conaffinity=2, condim=3,
-                    friction=[cfg.sponge_friction, 0.005, 0.0001])
+                    friction=[cfg.sponge_friction, 0.005, 0.0001],
+                    solref=list(cfg.sponge_solref), solimp=[*cfg.sponge_solimp, 0.5, 2])
     sponge.add_site(name="sponge_face", pos=[hx, 0, 0], size=[0.004, 0, 0])
+
+    # ---- v0.2 finger pads (left gripper): Menagerie's fingertips touch through three 0.6 mm spheres spread ~1 cm,
+    # which is a near-point contact that can't resist the plate twisting about the grasp. A real ALOHA 2 finger has a
+    # flat pad (grip tape); this box stands in for it. Pads sit on the inner face (finger-link +z is inward), level
+    # with Menagerie's pad spheres. Added programmatically; the vendored XML stays untouched.
+    if cfg.finger_pads:
+        px_, py_, pz_ = cfg.finger_pad_half
+        for side, sy in (("left", -1), ("right", 1)):
+            fb = spec.body(f"left/{side}_finger_link")
+            fb.add_geom(name=f"left/{side}_pad", type=mujoco.mjtGeom.mjGEOM_BOX,
+                        pos=[0.0176, sy * 0.082, 0.0276 - pz_], size=[px_, py_, pz_], density=0,
+                        rgba=[0.1, 0.1, 0.1, 1], contype=1, conaffinity=1, condim=4,
+                        friction=[cfg.finger_pad_friction, 0.01, 0.0001], group=3)
 
     # ---- cameras ----
     spec.worldbody.add_camera(name="hera_top", pos=[px, py, 0.62], quat=[1, 0, 0, 0], fovy=40)
@@ -114,6 +142,10 @@ def build_model(cfg: HERAConfig) -> tuple[mujoco.MjModel, SceneIds]:
     for b in spec.bodies:
         if b.name.startswith(("left/", "right/")) or b.name == "sponge":
             b.gravcomp = 1.0
+
+    if cfg.visual_style == "showcase":            # visual-only additions; physics is unchanged
+        from hera.envs.showcase import apply_showcase
+        apply_showcase(spec, cfg, plate, sponge, xy)
 
     model = spec.compile()
     ids = _ids(model, xy)
@@ -136,6 +168,8 @@ def _ids(m: mujoco.MjModel, xy: np.ndarray) -> SceneIds:
         cell_geoms=np.array([nid(G, f"cell_{i}") for i in range(len(xy))]),
         cell_local_xy=xy.copy(),
         plate_body=nid(B, "plate"), plate_geom=nid(G, "plate_disk"),
+        plate_geoms=np.array([g for g in range(m.ngeom) if m.geom_bodyid[g] == nid(B, "plate") and m.geom_contype[g]]),
+        finger_bodies=tuple((nid(B, f"{a}/left_finger_link"), nid(B, f"{a}/right_finger_link")) for a in ARMS),
         plate_qpos=int(m.jnt_qposadr[pj]), plate_qvel=int(m.jnt_dofadr[pj]),
         plate_eq=nid(mujoco.mjtObj.mjOBJ_EQUALITY, "plate_fix"),
         sponge_geom=nid(G, "sponge_geom"), sponge_body=sponge_body, table_geom=nid(G, "table"),

@@ -64,6 +64,14 @@ class HERADualArmPlateCleanEnv(gym.Env):
         self._jlo = np.array([self.model.jnt_range[j, 0] for js in self.ids.arm_jnt for j in js])
         self._jhi = np.array([self.model.jnt_range[j, 1] for js in self.ids.arm_jnt for j in js])
         self.home_q = self._solve_home()
+        self._grime = None
+        if cfg.visual_style == "showcase":
+            from hera.envs.showcase import grime_ids
+            self._grime = grime_ids(self.model, self.n_cells)
+            self._grime_rgba = self.model.geom_rgba[self._grime].copy()
+            self._render_size = tuple(cfg.showcase_size)
+        else:
+            self._render_size = tuple(cfg.render_size)
         self._vision_renderer = self._render_renderer = self._viewer = None
         self._f6 = np.zeros(6)
 
@@ -71,9 +79,11 @@ class HERADualArmPlateCleanEnv(gym.Env):
     def home_targets(self):
         cfg = self.cfg
         px, py = cfg.plate_pos
+        right = (np.array([px, py, 0.06]), R_HOME[1])
+        if cfg.condition:          # v0.2 conditions: the left arm starts parked, clear of the plate
+            return [(np.array(cfg.left_park_pos, float), R_HOME[0]), right]
         r, th = cfg.plate_radius - cfg.hold_inset, cfg.hold_angle
-        return [(np.array([px + r * np.cos(th), py + r * np.sin(th), 0.06]), R_HOME[0]),
-                (np.array([px, py, 0.06]), R_HOME[1])]
+        return [(np.array([px + r * np.cos(th), py + r * np.sin(th), 0.06]), R_HOME[0]), right]
 
     def _solve_home(self):
         d = mujoco.MjData(self.model)
@@ -102,15 +112,23 @@ class HERADualArmPlateCleanEnv(gym.Env):
             m.body_inertia[ids.plate_body] = self._nominal["inertia"] * mass / self._nominal["mass"]
             m.pair_friction[ids.pair_plate_table, :2] = rng.uniform(*cfg.rand_table_friction)
             self.c = rng.uniform(*cfg.rand_initial_dirt, self.n_cells)
+        q0 = [q.copy() for q in self.home_q]
+        if cfg.reset_noise:        # per-seed jitter so "10 seeds" are 10 different episodes, not 10 replays
+            q0 = [q + rng.uniform(-cfg.reset_noise_joint, cfg.reset_noise_joint, q.shape) for q in q0]
+            if cfg.curriculum != "plate_fixed":       # the weld would pull a jittered pinned plate back
+                pq[:2] += rng.uniform(-cfg.reset_noise_plate_xy, cfg.reset_noise_plate_xy, 2)
+                dyaw = rng.uniform(-cfg.reset_noise_plate_yaw, cfg.reset_noise_plate_yaw)
+                qz = np.array([np.cos(dyaw / 2), 0, 0, np.sin(dyaw / 2)])
+                out = np.zeros(4); mujoco.mju_mulQuat(out, qz, pq[3:]); pq[3:] = out
         d.qpos[ids.plate_qpos:ids.plate_qpos + 7] = pq
         for a in range(2):
-            d.qpos[ids.arm_qpos[a]] = self.home_q[a]
-            d.ctrl[ids.arm_act[a]] = self.home_q[a]
+            d.qpos[ids.arm_qpos[a]] = q0[a]
+            d.ctrl[ids.arm_act[a]] = q0[a]
             d.qpos[ids.finger_qpos[a]] = GRIP_CLOSED
             d.qpos[ids.finger_qpos[a] + 1] = GRIP_CLOSED
             d.ctrl[ids.gripper_act[a]] = GRIP_CLOSED
         mujoco.mj_forward(m, d)
-        self.q_des = [q.copy() for q in self.home_q]
+        self.q_des = [q.copy() for q in q0]
         self.targets = [(d.site_xpos[s].copy(), d.site_xmat[s].reshape(3, 3).copy()) for s in ids.ee_sites]
         self.prev_action = np.zeros(self.action_dim)
         self.steps, self.interventions = 0, 0
@@ -118,6 +136,9 @@ class HERADualArmPlateCleanEnv(gym.Env):
         self.plate_xy0, self.plate_yaw0 = d.xpos[ids.plate_body][:2].copy(), self._plate_yaw()
         self._recolor()
         self.coverage = self._coverage()
+        self.max_deviation = 0.0
+        self.max_disp_pos = self.max_disp_yaw = 0.0
+        self.violation = ""
         return self._get_obs(), self._get_info(violation="", deviation=0.0, terms={})
 
     def step(self, action):
@@ -138,6 +159,7 @@ class HERADualArmPlateCleanEnv(gym.Env):
             self.interventions += int(not np.allclose(p_c, p))
             self.targets[arm] = (p_c, R)
             d.ctrl[ids.gripper_act[arm]] = GRIP_CLOSED + (u[6] + 1) / 2 * (GRIP_OPEN - GRIP_CLOSED)
+        self._separate_tool_targets()
         self.q_des = self.ik.solve(d.qpos.copy(), self.q_des, self.targets, iters=cfg.ik_iters)
         for arm in range(2):
             d.ctrl[ids.arm_act[arm]] = self.q_des[arm]
@@ -149,18 +171,91 @@ class HERADualArmPlateCleanEnv(gym.Env):
         self._update_cleanliness()
         self.coverage = self._coverage()
         violation = self.safety.check(d)
+        self.violation = self.violation or violation
         pr = self._plate_pose()
         deviation = 0.0 if cfg.curriculum == "plate_fixed" else plate_deviation(
             cfg, pr[0][:2], self.plate_xy0, pr[1], self.plate_yaw0, pr[2])
+        self.max_deviation = max(self.max_deviation, deviation)
+        dp, dy = self.plate_displacement()
+        self.max_disp_pos, self.max_disp_yaw = max(self.max_disp_pos, dp), max(self.max_disp_yaw, dy)
         reward, terms = compute_reward(cfg, cov_prev, self.coverage, deviation, a, bool(violation))
-        success = (not violation) and self.coverage >= cfg.success_coverage and deviation < 1.0
+        success = self._success(violation)
         terminated = bool(violation) or (success and cfg.terminate_on_success)
         truncated = (not terminated) and self.steps >= cfg.max_episode_steps
         self.prev_action = a
+        if self._grime is not None:
+            self._update_grime_display()
         info = self._get_info(violation, deviation, terms)
         if self.render_mode == "human":
             self.render()
         return self._get_obs(), reward, terminated, truncated, info
+
+    # ------------------------------------------------------------------ v0.2: safety intervention, grasp, final state
+    def _separate_tool_targets(self):
+        """Safety intervention (not a termination, not a reward term): keep the two tool targets at least
+        min_tool_separation apart in xy, so neither arm is ever commanded into the other's space."""
+        (pl, Rl), (pr, Rr) = self.targets
+        dxy = pr[:2] - pl[:2]
+        n = float(np.linalg.norm(dxy))
+        if n >= self.cfg.min_tool_separation:
+            return
+        u = dxy / n if n > 1e-9 else np.array([1.0, 0.0])
+        push = (self.cfg.min_tool_separation - n) / 2
+        pl, pr = pl.copy(), pr.copy()
+        pl[:2] -= u * push; pr[:2] += u * push
+        self.targets = [(pl, Rl), (pr, Rr)]
+        self.interventions += 1
+
+    def grasp_state(self):
+        """Left-gripper grasp on the plate: per-finger normal force from contacts between each finger link and any
+        plate geom. Grasp established = both fingers press the plate with >= grasp_min_force."""
+        d, ids = self.data, self.ids
+        plate = set(int(g) for g in ids.plate_geoms)
+        f = np.zeros(2)
+        for i in range(d.ncon):
+            c = d.contact[i]
+            for k, fb in enumerate(ids.finger_bodies[0]):
+                b1, b2 = self.model.geom_bodyid[c.geom1], self.model.geom_bodyid[c.geom2]
+                if (b1 == fb and c.geom2 in plate) or (b2 == fb and c.geom1 in plate):
+                    mujoco.mj_contactForce(self.model, d, i, self._f6)
+                    f[k] += abs(self._f6[0])
+        return {"finger_force": f, "grasped": bool(np.all(f >= self.cfg.grasp_min_force)),
+                "gripper_normal_force": float(f.sum())}
+
+    def plate_displacement(self):
+        """(xy distance [m], |yaw change| [rad]) of the plate from its reset pose."""
+        pos, yaw, _ = self._plate_pose()
+        return (float(np.linalg.norm(pos[:2] - self.plate_xy0)),
+                float(abs((yaw - self.plate_yaw0 + np.pi) % (2 * np.pi) - np.pi)))
+
+    def final_state_check(self):
+        """Valid final state for BOTH arms: tools clear of the plate (lip top + clearance), no robot-plate contact
+        (so the plate has been released), no inter-arm contact, and the arms nearly at rest."""
+        cfg, d, ids = self.cfg, self.data, self.ids
+        lip_top = d.xpos[ids.plate_body][2] + cfg.plate_half_height + cfg.lip_height
+        reasons = []
+        for a, s in enumerate(ids.ee_sites):
+            if d.site_xpos[s][2] < lip_top + cfg.final_clearance:
+                reasons.append(f"{('left', 'right')[a]}_tool_low")
+        plate = set(int(g) for g in ids.plate_geoms)
+        for i in range(d.ncon):
+            c = d.contact[i]
+            g1, g2 = c.geom1, c.geom2
+            ga1, ga2 = self.safety.geom_arm[g1], self.safety.geom_arm[g2]
+            if (g1 in plate and ga2 >= 0) or (g2 in plate and ga1 >= 0):
+                reasons.append("robot_touching_plate"); break
+        qd = np.concatenate([d.qvel[a] for a in ids.arm_dof])
+        if np.max(np.abs(qd)) > cfg.final_max_qvel:
+            reasons.append("arms_moving")
+        return (len(reasons) == 0), reasons
+
+    def _success(self, violation):
+        cfg = self.cfg
+        ok = (not violation) and (not self.violation) and self.coverage >= cfg.success_coverage \
+            and self.max_deviation < 1.0
+        if ok and cfg.require_final_state:
+            ok = self.final_state_check()[0]
+        return bool(ok)
 
     # ------------------------------------------------------------------ task logic
     def _plate_pose(self):
@@ -189,8 +284,9 @@ class HERADualArmPlateCleanEnv(gym.Env):
         return {g1, g2} == {self.ids.sponge_geom, self.ids.plate_geom}
 
     def _left_plate(self, g1, g2):
-        pg = self.ids.plate_geom
-        other = g2 if g1 == pg else g1 if g2 == pg else None
+        pb = self.ids.plate_body
+        b1, b2 = self.model.geom_bodyid[g1], self.model.geom_bodyid[g2]
+        other = g2 if b1 == pb else g1 if b2 == pb else None
         return other is not None and self.safety.geom_arm[other] == 0
 
     def _update_cleanliness(self):
@@ -221,7 +317,19 @@ class HERADualArmPlateCleanEnv(gym.Env):
             self._recolor()
 
     def _recolor(self):
+        if self._grime is not None:     # showcase: grime fades out (display value eases toward c_i, visual only)
+            if not hasattr(self, "_c_disp") or self.steps == 0:
+                self._c_disp = self.c.copy()
+            return
         self.model.geom_rgba[self.ids.cell_geoms] = DIRTY_RGBA * (1 - self.c[:, None]) + CLEAN_RGBA * self.c[:, None]
+
+    def _update_grime_display(self):
+        self._c_disp += 0.15 * (self.c - self._c_disp)
+        a = (1 - self._c_disp) ** 1.3
+        rgba = self._grime_rgba.copy()
+        rgba[..., 3] *= a[:, None]
+        rgba[..., :3] = rgba[..., :3] * (0.6 + 0.4 * a[:, None, None]) + 0.4 * (1 - a[:, None, None])
+        self.model.geom_rgba[self._grime] = rgba
 
     def _coverage(self):
         return float(np.mean(self.c))
@@ -273,10 +381,19 @@ class HERADualArmPlateCleanEnv(gym.Env):
                                d.site_xpos[ids.ee_sites[1]] - pq[:3], self.c]).astype(np.float32)
 
     def _get_info(self, violation, deviation, terms):
+        g = self.grasp_state()
+        dp, dy = self.plate_displacement()
+        fs_ok, fs_reasons = self.final_state_check()
         return {
+            "grasped": g["grasped"],
+            "gripper_normal_force": g["gripper_normal_force"],
+            "plate_disp_pos": dp, "plate_disp_yaw": dy,
+            "max_plate_disp_pos": self.max_disp_pos, "max_plate_disp_yaw": self.max_disp_yaw,
+            "max_plate_deviation": self.max_deviation,
+            "final_state_ok": fs_ok, "final_state_reasons": fs_reasons,
             "coverage": self.coverage,
             "cleanliness": self.c.copy(),
-            "is_success": bool((not violation) and self.coverage >= self.cfg.success_coverage and deviation < 1.0),
+            "is_success": self._success(violation),
             "safety_violation": violation,
             "safety_interventions": self.interventions + self.ik.limit_clips,
             "plate_deviation": deviation,
@@ -289,7 +406,7 @@ class HERADualArmPlateCleanEnv(gym.Env):
     def render(self):
         if self.render_mode == "rgb_array":
             if self._render_renderer is None:
-                w, h = self.cfg.render_size
+                w, h = self._render_size
                 self._render_renderer = mujoco.Renderer(self.model, h, w)
             self._render_renderer.update_scene(self.data, self.cfg.render_camera)
             return self._render_renderer.render().copy()

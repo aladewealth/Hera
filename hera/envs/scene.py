@@ -64,6 +64,16 @@ def cell_layout(cfg: HERAConfig) -> np.ndarray:
 
 
 def build_model(cfg: HERAConfig) -> tuple[mujoco.MjModel, SceneIds]:
+    spec, xy = build_spec(cfg)
+    model = spec.compile()
+    ids = _ids(model, xy)
+    model.eq_active0[ids.plate_eq] = 0          # the env enables it for curriculum=plate_fixed
+    return model, ids
+
+
+def build_spec(cfg: HERAConfig):
+    """The HERA scene as an (uncompiled) MjSpec plus the cell layout. v0.3: split out of build_model so the MJX
+    port (hera/mjx/model.py) can apply its collision simplifications to exactly the same scene."""
     spec = mujoco.MjSpec.from_file(str(ALOHA_SCENE))
     for key in list(spec.keys):          # Menagerie keyframes don't know about the plate's free joint
         spec.delete(key)
@@ -146,11 +156,7 @@ def build_model(cfg: HERAConfig) -> tuple[mujoco.MjModel, SceneIds]:
     if cfg.visual_style == "showcase":            # visual-only additions; physics is unchanged
         from hera.envs.showcase import apply_showcase
         apply_showcase(spec, cfg, plate, sponge, xy)
-
-    model = spec.compile()
-    ids = _ids(model, xy)
-    model.eq_active0[ids.plate_eq] = 0          # the env enables it for curriculum=plate_fixed
-    return model, ids
+    return spec, xy
 
 
 def _ids(m: mujoco.MjModel, xy: np.ndarray) -> SceneIds:

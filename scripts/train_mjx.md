@@ -1,4 +1,4 @@
-# Next step (GPU): port HERA to MJX / MuJoCo Playground — NOT implemented
+# MJX port design note (written for v0.2; implemented in v0.3 — see `hera/mjx/` and the README's v0.3 section)
 
 The CPU env (`hera/envs/plate_clean_env.py`) runs ~700–2,900 env-steps/s per core in state mode on this ARM box.
 That is fine for debugging and a few million PPO steps, too slow for the sweeps HERA's research question needs

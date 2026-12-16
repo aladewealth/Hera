@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hera"
-version = "0.1.0"
+version = "0.3.0"
 description = "HERA: Household Embodied Reinforcement-learning Arena (MuJoCo ALOHA plate cleaning)"
 license = { text = "MIT (HERA code); BSD-3-Clause (vendored Menagerie ALOHA assets)" }
 requires-python = ">=3.10"
@@ -12,6 +12,7 @@ dependencies = ["mujoco>=3.2", "gymnasium>=1.1", "numpy>=1.26", "h5py>=3.10", "i
 
 [project.optional-dependencies]
 train = ["torch>=2.2"]
+mjx = ["jax>=0.12", "mujoco-mjx>=4.1", "brax>=0.14.2", "flax>=0.12"]
 dev = ["pytest>=8", "imageio-ffmpeg>=0.5"]
 
 [tool.setuptools.packages.find]

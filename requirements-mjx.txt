@@ -1,0 +1,7 @@
+# HERA v0.3 MJX / Brax PPO stack (tested pins). GPU: replace jax[cpu] with jax[cuda12]==0.12.1
+jax[cpu]==0.12.1
+mujoco==4.1.0
+mujoco-mjx==4.1.0
+brax==0.14.2       # needs hera/mjx/compat.py on jax>=0.10 (jax.device_put_replicated shim, applied automatically)
+flax==0.12.12
+imageio-ffmpeg>=0.5

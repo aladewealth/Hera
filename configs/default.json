@@ -1,0 +1,82 @@
+{
+  "curriculum": "plate_fixed",
+  "max_episode_steps": 500,
+  "control_dt": 0.02,
+  "plate_pos": [
+    0.04,
+    0.0
+  ],
+  "plate_radius": 0.155,
+  "hold_angle": 1.75,
+  "hold_inset": 0.012,
+  "plate_half_height": 0.006,
+  "plate_mass": 0.2,
+  "plate_table_friction": 0.1,
+  "plate_surface_friction": 0.6,
+  "rand_xy": 0.03,
+  "rand_yaw": 3.14159,
+  "rand_mass": [
+    0.15,
+    0.4
+  ],
+  "rand_table_friction": [
+    0.05,
+    0.25
+  ],
+  "rand_initial_dirt": [
+    0.0,
+    0.2
+  ],
+  "grid_n": 5,
+  "cell_size": 0.034,
+  "region_radius": 0.09,
+  "clean_rate": 0.25,
+  "clean_force_window": [
+    1.0,
+    40.0
+  ],
+  "clean_min_tangential_speed": 0.02,
+  "success_coverage": 0.9,
+  "terminate_on_success": true,
+  "sponge_half_size": [
+    0.012,
+    0.025,
+    0.035
+  ],
+  "sponge_friction": 0.5,
+  "max_pos_step": 0.01,
+  "max_rot_step": 0.05,
+  "target_leash": 0.04,
+  "ik_iters": 3,
+  "ik_damping": 0.05,
+  "ik_max_dq": 0.15,
+  "workspace_lo": [
+    -0.4,
+    -0.3,
+    -0.005
+  ],
+  "workspace_hi": [
+    0.4,
+    0.3,
+    0.45
+  ],
+  "joint_limit_margin": 0.02,
+  "force_limit": 150.0,
+  "plate_drop_z": -0.03,
+  "plate_max_tilt": 0.6,
+  "w_clean": 10.0,
+  "w_stability": 0.05,
+  "w_energy": 0.005,
+  "safety_penalty": 1.0,
+  "stability_pos_tol": 0.02,
+  "stability_rot_tol": 0.2,
+  "observation_mode": "state",
+  "image_size": 96,
+  "vision_camera": "hera_view",
+  "render_camera": "hera_view",
+  "render_size": [
+    480,
+    360
+  ],
+  "shadow_size": 0
+}

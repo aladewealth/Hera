@@ -1,0 +1,9 @@
+# tested on: Python 3.12, aarch64 Linux, CPU only
+mujoco>=3.2        # tested 4.1.0 (uses mujoco.MjSpec)
+gymnasium>=1.1     # tested 1.4.0 (vector AutoresetMode.SAME_STEP)
+numpy>=1.26        # tested 2.5.5
+torch>=2.2         # tested 2.16.0+cpu; CPU wheel: pip install torch --index-url https://download.pytorch.org/whl/cpu
+h5py>=3.10         # demo writer
+imageio>=2.34      # video / frames
+imageio-ffmpeg>=0.5
+pytest>=8

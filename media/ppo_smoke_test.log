@@ -1,0 +1,11 @@
+actor_dim=70 critic_dim=107 act_dim=14 (privileged=37)
+params: total=57885 actor=27420
+{"iter": 1, "step": 512, "sps": 464, "pg_loss": -0.1215, "v_loss": 4.1231, "approx_kl": 0.46635, "clipfrac": 0.805, "episodes": 0}
+{"iter": 2, "step": 1024, "sps": 446, "pg_loss": -0.1441, "v_loss": 0.1522, "approx_kl": 0.07437, "clipfrac": 0.458, "episodes": 2, "ep_return": 0.485, "ep_len": 482.0, "coverage": 0.173, "success": 0.0, "safety_term": 0.5}
+{"iter": 3, "step": 1536, "sps": 450, "pg_loss": -0.1241, "v_loss": 0.2757, "approx_kl": 0.06175, "clipfrac": 0.395, "episodes": 4, "ep_return": -0.378, "ep_len": 320.0, "coverage": 0.086, "success": 0.0, "safety_term": 0.75}
+{"iter": 4, "step": 2048, "sps": 454, "pg_loss": -0.095, "v_loss": 0.1359, "approx_kl": 0.0327, "clipfrac": 0.258, "episodes": 5, "ep_return": -0.386, "ep_len": 302.4, "coverage": 0.088, "success": 0.0, "safety_term": 0.8}
+{"iter": 5, "step": 2560, "sps": 456, "pg_loss": -0.1087, "v_loss": 0.0171, "approx_kl": 0.02017, "clipfrac": 0.266, "episodes": 6, "ep_return": -0.29, "ep_len": 335.3, "coverage": 0.089, "success": 0.0, "safety_term": 0.67}
+{"iter": 6, "step": 3072, "sps": 455, "pg_loss": -0.1111, "v_loss": 0.1093, "approx_kl": 0.02343, "clipfrac": 0.201, "episodes": 9, "ep_return": -0.394, "ep_len": 312.7, "coverage": 0.075, "success": 0.0, "safety_term": 0.67}
+{"iter": 7, "step": 3584, "sps": 462, "pg_loss": -0.0934, "v_loss": 0.0201, "approx_kl": 0.01909, "clipfrac": 0.209, "episodes": 9, "ep_return": -0.394, "ep_len": 312.7, "coverage": 0.075, "success": 0.0, "safety_term": 0.67}
+{"iter": 8, "step": 4096, "sps": 463, "pg_loss": -0.0693, "v_loss": 0.0941, "approx_kl": 0.00688, "clipfrac": 0.071, "episodes": 11, "ep_return": -0.467, "ep_len": 346.7, "coverage": 0.062, "success": 0.0, "safety_term": 0.55}
+saved /tmp/runs/ppo_state_asym_plate_fixed_s1_1797437255/agent.pt

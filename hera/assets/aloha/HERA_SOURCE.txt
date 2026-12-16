@@ -1,0 +1,1 @@
+Source: https://github.com/google-deepmind/mujoco_menagerie/tree/c78175e250ba36b0c131b8886bdce64eb77bb22a/aloha (BSD-3-Clause, Trossen Robotics; see LICENSE). Unmodified files; HERA patches the model at load time via mujoco.MjSpec.

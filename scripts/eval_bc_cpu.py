@@ -186,6 +186,8 @@ def main():
     ap.add_argument("--seeds", default="0-19")
     ap.add_argument("--layout-check", action="store_true")
     ap.add_argument("--merge", nargs="*")
+    ap.add_argument("--no-prev-action", action="store_true",
+                    help="v0.4.1 step-4 ablation: zero the previous-action obs dims (44-57) before the actor")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     out = Path(a.out)
@@ -215,6 +217,14 @@ def main():
             print(json.dumps(res["layout_check"][-1]), flush=True)
     if a.params:
         mu, ninfo = load_actor(a.params)
+        if a.no_prev_action:
+            _mu = mu
+
+            def mu(s):
+                s = s.copy()
+                s[44:58] = 0.0
+                return _mu(s)
+            ninfo["no_prev_action"] = True
         res["meta"] = dict(params=str(a.params), fixed_std_sto=FIXED_STD, normalizer=ninfo,
                            action_det="tanh(mu)", action_sto="tanh(mu + 0.1*N(0,1))", episode_length=600,
                            success_metric="v0.2 (info.is_success at last step)", env="CPU MuJoCo gym env")

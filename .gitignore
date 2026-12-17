@@ -10,3 +10,5 @@ data/
 *.pem
 *.key
 hera_frames/
+hera_demos/
+*.npz

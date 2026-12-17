@@ -62,6 +62,10 @@ def main(argv=None):
     p.add_argument("--bc-batch", type=int, default=4096)
     p.add_argument("--bc-lr", type=float, default=1e-3)
     p.add_argument("--target-std", type=float, default=0.25)
+    p.add_argument("--grip-std-floor", type=float, default=0.3, help="v0.4.1: normalizer std floor on the gripper "
+                   "obs dims 24-25 (global state floor stays 0.1)")
+    p.add_argument("--bc-obs-noise", type=float, default=0.02, help="v0.4.1: std of Gaussian noise on the raw actor "
+                   "obs during BC/DAgger updates (0 = off)")
     p.add_argument("--dagger-iters", type=int, default=3)
     p.add_argument("--dagger-episodes", type=int, default=128, help="per condition per iteration")
     p.add_argument("--dagger-beta", type=float, default=0.5, help="teacher-action probability at iteration 1; "
@@ -167,7 +171,7 @@ def main(argv=None):
 
     # ------------------------------------------------------------------ 2. normalizer + BC
     t = time.time()
-    norm = fit_normalizer(e0, list(demos.values()))
+    norm = fit_normalizer(e0, list(demos.values()), grip_std_floor=a.grip_std_floor)
     data = concat(list(demos.values()))
     n = len(data["state"])
     perm = np.random.default_rng(a.seed).permutation(n)
@@ -177,7 +181,7 @@ def main(argv=None):
     ho = {k: v[hold] for k, v in data.items()}
     key, k = jax.random.split(key)
     pol, hist = train_bc(net, pol0, norm, tr, a.bc_steps, a.bc_batch, a.bc_lr, k, target_std=a.target_std,
-                         log_every=min(500, max(1, a.bc_steps // 4)), tag="[bc]")
+                         log_every=min(500, max(1, a.bc_steps // 4)), tag="[bc]", obs_noise=a.bc_obs_noise)
     bc_rows = [dict(stage="bc", **h) for h in hist]
     ho_mse = bc_heldout_mse(net, pol, norm, ho)
     print(f"[v04] BC held-out mse {ho_mse['mse']:.4f} per dim {ho_mse['mse_per_dim']}")
@@ -203,7 +207,7 @@ def main(argv=None):
         key, k = jax.random.split(key)
         pol, hist = train_bc(net, pol, norm, data, a.dagger_steps, a.bc_batch, a.bc_lr * 0.5, k,
                              target_std=a.target_std, log_every=min(500, max(1, a.dagger_steps // 4)),
-                             tag=f"[dagger {i + 1}]")
+                             tag=f"[dagger {i + 1}]", obs_noise=a.bc_obs_noise)
         bc_rows += [dict(stage=f"dagger{i + 1}", **h) for h in hist]
         it_log["heldout_demo_mse"] = bc_heldout_mse(net, pol, norm, ho)["mse"]
         it_log["dataset_steps"] = int(len(data["state"]))

@@ -47,6 +47,11 @@ class HERAConfig:
     finger_pads: bool = True            # v0.2: 30x20 mm rubber pads on the left fingers' inner faces (HERA addition)
     finger_pad_half: tuple = (0.015, 0.010, 0.0015)   # (tangential, along finger, thickness) in finger-link frame
     finger_pad_friction: float = 1.5
+    # v0.4.1: exclude finger-finger self contact within each gripper. Menagerie's finger collision meshes are convex
+    # hulls that overlap by ~11.6 mm at the closed command (q = 2 mm), so on CPU the closed fingers pushed each other
+    # apart (right grip obs -0.70 instead of -0.90; left opened slowly). Real fingers don't touch there, and MJX has no
+    # finger-finger pair, so excluding it is both the physical and the parity fix. False reproduces <= v0.4 CPU physics.
+    exclude_finger_self_contact: bool = True
     grasp_angle: float = 1.5708         # [rad] world-frame direction from plate centre to the grasp point (pi/2 =
                                         # back rim). The left tool is yawed by grasp_tool_yaw so ALOHA's finger
                                         # axis is radial there. See README "Collision diagnosis" for why not pi.

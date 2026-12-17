@@ -52,8 +52,16 @@ def init_params(net, env, key):
     return norm, net.policy_network.init(kp), net.value_network.init(kv)
 
 
-def fit_normalizer(env, datasets, std_floor_state: float = 0.1, std_floor_priv: float = 0.05):
-    """Normalizer over both obs keys from collected data (list of dicts with 'state', 'priv')."""
+GRIP_DIMS = (24, 25)          # gripper finger obs in the 70-dim actor state (also the first 70 dims of the critic obs)
+GRIP_STD_FLOOR = 0.3          # v0.4.1: the right gripper is ~constant in demos (std hit the 0.1 floor), so a small
+                              # sim difference (CPU -0.70 vs MJX -0.90) became a ~2-sigma jump; 0.3 keeps any gripper
+                              # reading in [-1, 1] within ~7 normalised units of the demo mean
+
+
+def fit_normalizer(env, datasets, std_floor_state: float = 0.1, std_floor_priv: float = 0.05,
+                   grip_std_floor: float = GRIP_STD_FLOOR):
+    """Normalizer over both obs keys from collected data (list of dicts with 'state', 'priv').
+    grip_std_floor: extra per-dim std floor on the gripper dims (GRIP_DIMS) of both keys; <= the global floor = off."""
     from brax.training.acme import running_statistics, specs
     obs_spec = {k: specs.Array(v, jp.dtype("float32")) for k, v in env.observation_size.items()}
     norm = running_statistics.init_state(obs_spec)
@@ -67,7 +75,12 @@ def fit_normalizer(env, datasets, std_floor_state: float = 0.1, std_floor_priv: 
     # (e.g. a contact flag the teacher never triggers) would otherwise blow up to huge normalized values on the
     # states a student or PPO visits. Actor obs are bounded in [-1, 1] by construction, so |normalized| <= ~20.
     floors = {"state": std_floor_state, "privileged_state": std_floor_priv}
-    return norm.replace(std={k: jp.maximum(v, floors[k]) for k, v in norm.std.items()})
+    out = {}
+    for k, v in norm.std.items():
+        f = jp.full(v.shape, floors[k], v.dtype)
+        f = f.at[jp.asarray(GRIP_DIMS)].set(jp.maximum(floors[k], grip_std_floor))
+        out[k] = jp.maximum(v, f)
+    return norm.replace(std=out)
 
 
 # ---------------------------------------------------------------------------------------------- data collection
@@ -161,9 +174,14 @@ def bc_loss_fn(net, target_std: float, std_weight: float):
     return loss
 
 
+BC_OBS_NOISE = 0.02           # v0.4.1 default: std of Gaussian noise on the raw actor obs (all dims lie in [-1, 1])
+
+
 def train_bc(net, policy_params, norm, ds, steps: int, batch_size: int, lr: float, key, target_std=0.25,
-             std_weight=0.1, log=print, log_every=500, tag=""):
-    """Adam on minibatches sampled uniformly from ds. Returns (policy_params, history)."""
+             std_weight=0.1, log=print, log_every=500, tag="", obs_noise: float = BC_OBS_NOISE):
+    """Adam on minibatches sampled uniformly from ds. Returns (policy_params, history).
+    obs_noise: std of Gaussian noise added to the sampled raw actor obs each step (0 = off); the label is unchanged.
+    Makes the actor robust to small obs offsets such as CPU/MJX contact differences."""
     loss = bc_loss_fn(net, target_std, std_weight)
     opt = optax.chain(optax.clip_by_global_norm(1.0), optax.adamw(lr, weight_decay=1e-5))
     ost = opt.init(policy_params)
@@ -174,8 +192,10 @@ def train_bc(net, policy_params, norm, ds, steps: int, batch_size: int, lr: floa
     def chunk(pp, ost, k):
         def one(c, kk):
             pp, ost = c
-            idx = jax.random.randint(kk, (batch_size,), 0, n)
-            (l, aux), g = jax.value_and_grad(loss, has_aux=True)(pp, norm, S[idx], A[idx])
+            ki, kn = jax.random.split(kk)
+            idx = jax.random.randint(ki, (batch_size,), 0, n)
+            s_b = S[idx] + obs_noise * jax.random.normal(kn, (batch_size, S.shape[1]), S.dtype)
+            (l, aux), g = jax.value_and_grad(loss, has_aux=True)(pp, norm, s_b, A[idx])
             up, ost = opt.update(g, ost, pp)
             return (optax.apply_updates(pp, up), ost), (l, aux["mse"], aux["std"])
         (pp, ost), (l, mse, std) = jax.lax.scan(one, (pp, ost), jax.random.split(k, log_every))

@@ -5,6 +5,13 @@ wipes it with a sponge, and every dirt region on the plate has a cleanliness val
 
 Research question: **how much manipulation skill can a compact policy learn on a limited training budget?**
 
+> **v0.4.1 (CPU only, 2026-12-17):** the v0.4 GPU BC policy scored 0/120 in the CPU env because the CPU gripper
+> fingers interpenetrated when closed (convex-hull overlap) and pushed apart; MJX has no finger-finger contact. Fixed by
+> excluding finger-finger self contact on CPU (`exclude_finger_self_contact`, default on); v0.2 scripted results are
+> unchanged (A/C/C_rand 10/10, 0 collisions), scripted CPU-MJX parity 9/9, and a new dynamic actor-obs parity test
+> (identical actions, 70 dims every step, gripper included) cuts gripper divergence from 1.16-1.29 to <= 0.055. BC now
+> gets a gripper std floor (0.3) and obs noise (0.02). Demos/BC must be regenerated. See `results/v0.4.1_sim_fix.md`.
+>
 > Status: **v0.4 — experiment C (scripted teacher → BC + DAgger → PPO fine-tune) built and CPU-smoke-tested; GPU run
 > not launched yet.** The first GPU run of v0.3 (PPO from scratch, Kaggle T4, 2 h 42 min) gave **0/10 v0.2 successes
 > in every condition**: the policy learned to reach and wipe but never to grip the plate. v0.4 also explains and fixes

@@ -142,6 +142,11 @@ def build_spec(cfg: HERAConfig):
                         rgba=[0.1, 0.1, 0.1, 1], contype=1, conaffinity=1, condim=4,
                         friction=[cfg.finger_pad_friction, 0.01, 0.0001], group=3)
 
+    # ---- v0.4.1: no finger-finger self contact within a gripper (convex-hull overlap artifact; see config) ----
+    if getattr(cfg, "exclude_finger_self_contact", True):
+        for a in ("left", "right"):
+            spec.add_exclude(bodyname1=f"{a}/left_finger_link", bodyname2=f"{a}/right_finger_link")
+
     # ---- cameras ----
     spec.worldbody.add_camera(name="hera_top", pos=[px, py, 0.62], quat=[1, 0, 0, 0], fovy=40)
     spec.worldbody.add_camera(name="hera_view", pos=[px, -0.48, 0.42],

@@ -1,7 +1,14 @@
-"""Generates notebooks/hera_ppo_mjx.ipynb: HERA v0.3 PPO curriculum on a free Kaggle GPU.
+"""Generates the Kaggle GPU notebooks (pinned repo commit).
 
-  python scripts/make_kaggle_notebook.py --commit <sha>          # pin the repo commit the notebook clones
+  python scripts/make_kaggle_notebook.py --version v04 --commit <sha>   # notebooks/hera_v04_bc_ppo.ipynb (v0.4)
+  python scripts/make_kaggle_notebook.py --version v03 --commit <sha>   # notebooks/hera_ppo_mjx.ipynb (v0.3)
 
+v0.4 notebook: teacher demos -> BC (+DAgger) -> eval -> PPO fine-tune (C then C_rand) -> final eval (deterministic
+and stochastic, brax's own Evaluator) -> mp4, via scripts/train_bc_ppo.py, guarded to ~3.2 h of compute on a T4.
+It keeps the v0.3 fixes: remove Kaggle's preinstalled jax-cuda13 plugins before installing jax[cuda12], and fail
+loudly (raise) if a GPU session ends up on CPU.
+
+v0.3 notebook (below):
 The notebook: prints the GPU, pip-installs pinned versions (jax[cuda12], mujoco, mujoco-mjx, brax, flax), clones
 https://github.com/aladewealth/Hera at the pinned commit, runs the A -> C -> C+randomized curriculum
 (scripts/train_mjx.py) as a subprocess with live logs, and saves everything under /kaggle/working/hera_v03.
@@ -160,14 +167,172 @@ sh(f"ls -la {res_dir} /kaggle/working")
             "nbformat": 4, "nbformat_minor": 5}
 
 
+def build_v04(commit: str, phases: str, num_envs: int, total_hours: float):
+    cells = [
+        md(f"""
+# HERA v0.4 — experiment C: scripted teacher → BC (+DAgger) → PPO fine-tune, on MJX
+
+v0.3 (PPO from scratch, A → C → C_rand) learned to reach and wipe but never to grip: **0/10 success** in every
+condition. v0.4 starts the state-only actor (proprioception + contact, 70 numbers) from the v0.2 scripted controller
+(a privileged teacher that reads the true plate pose):
+
+1. **demos**: the teacher, ported to JAX, runs batched in the MJX env for A, C, C_rand;
+2. **BC** on C + C_rand demos (one student for the free-plate conditions), then **DAgger**: roll the student out,
+   relabel with the teacher, aggregate, retrain (the student never sees the plate pose);
+3. **PPO fine-tune** from the BC actor: privileged critic warm-up first (actor frozen), then PPO with a decaying
+   KL(π ‖ π_BC) regularizer; C, then C_rand;
+4. **final eval** with brax's own Evaluator (the v0.3 eval-mismatch fix), every policy × condition, deterministic and
+   stochastic, unchanged v0.2 success metric; mp4 of the final policy.
+
+**Settings:** Accelerator = *GPU T4 x2* (or P100), Internet = *On*. Then *Save Version → Save & Run All (Commit)*.
+Outputs: `/kaggle/working/hera_v04` (final_eval.md/json, evals.json, demo_summary.json, dagger.json,
+bc_history.csv, ft_metrics.csv, stages.json, params_*.pkl, mp4, logs). Compute guard: {total_hours} h.
+
+Repo: https://github.com/aladewealth/Hera, pinned commit `{commit}`.
+"""),
+        code(f"""
+# ---- run configuration ----
+REPO = "https://github.com/aladewealth/Hera"
+COMMIT = "{commit}"
+FT_PHASES = "{phases}"          # PPO fine-tune phases cond:minutes (A optional, e.g. ",A:10")
+NUM_ENVS = {num_envs}
+TOTAL_HOURS = {total_hours}       # global guard inside the run (PPO phases shrink to fit)
+OUT = "/kaggle/working/hera_v04"
+PINS = {json.dumps(PINS)}
+import os, subprocess, sys, time, shutil
+os.makedirs(OUT, exist_ok=True)
+T0 = time.time()
+def sh(cmd, check=False, quiet=False):
+    print("$", cmd, flush=True)
+    p = subprocess.run(cmd, shell=True, text=True, capture_output=True)
+    if not quiet or p.returncode:
+        print(p.stdout[-4000:], p.stderr[-4000:], flush=True)
+    if check and p.returncode:
+        raise RuntimeError(f"command failed ({{p.returncode}}): {{cmd}}")
+    return p
+"""),
+        code("""
+# ---- which GPU did Kaggle give us? ----
+gpu = sh("nvidia-smi --query-gpu=name,memory.total,driver_version,compute_cap --format=csv,noheader")
+GPU_NAME = gpu.stdout.strip() if gpu.returncode == 0 else ""
+print("GPU:", GPU_NAME or "none (CPU session)")
+print(sys.version)
+"""),
+        code("""
+# ---- pinned installs: GPU JAX (after removing Kaggle's clashing cuda13 plugins); CPU only without a GPU ----
+FALLBACK_CPU = False
+base = f"mujoco=={PINS['mujoco']} mujoco-mjx=={PINS['mujoco-mjx']} brax=={PINS['brax']} flax=={PINS['flax']} " \\
+       "gymnasium>=1.1 imageio imageio-ffmpeg h5py matplotlib"
+if GPU_NAME:
+    sh("pip uninstall -y -q jax-cuda13-plugin jax-cuda13-pjrt jax-cuda12-plugin jax-cuda12-pjrt jax jaxlib", quiet=True)
+    r = sh(f'pip install -q "jax[cuda12]=={PINS["jax"]}" {base}', quiet=True)
+    sh("pip list 2>/dev/null | grep -i -E '^jax'")
+    probe = sh('python -c "import jax; d=jax.devices(); print(jax.__version__, d); '
+               'assert jax.default_backend()==\\'gpu\\', jax.default_backend()"')
+    if r.returncode or probe.returncode:
+        print("!! GPU JAX install/probe failed.")
+        FALLBACK_CPU = True
+else:
+    FALLBACK_CPU = True
+if FALLBACK_CPU:
+    sh(f'pip install -q "jax[cpu]=={PINS["jax"]}" {base}', quiet=True)
+sh("pip list 2>/dev/null | grep -i -E '^(jax|jaxlib|mujoco|mujoco-mjx|brax|flax|optax)'")
+sh("apt-get -qq install -y libegl1 libgl1 > /dev/null 2>&1 || true", quiet=True)
+"""),
+        code("""
+# ---- clone the repo at the pinned commit ----
+if os.path.exists("/kaggle/working/Hera"):
+    shutil.rmtree("/kaggle/working/Hera")
+sh(f"git clone -q {REPO} /kaggle/working/Hera", check=True)
+sh(f"cd /kaggle/working/Hera && git checkout -q {COMMIT} && git log -1 --oneline", check=True)
+sh("cd /kaggle/working/Hera && pip install -q -e . --no-deps", check=True)
+"""),
+        code("""
+# ---- run: demos -> BC (+DAgger) -> eval -> PPO fine-tune -> final eval -> mp4 (live log, OUT/train.log) ----
+def run(args, log_name):
+    env = dict(os.environ, MUJOCO_GL="egl", PYTHONUNBUFFERED="1", XLA_PYTHON_CLIENT_MEM_FRACTION="0.85")
+    cmd = f"cd /kaggle/working/Hera && python -u scripts/train_bc_ppo.py {args}"
+    print("$", cmd, flush=True)
+    with open(f"{OUT}/{log_name}", "w") as log:
+        p = subprocess.Popen(cmd, shell=True, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        for line in p.stdout:
+            if "Failed to import warp" in line:
+                continue
+            print(line, end="", flush=True); log.write(line); log.flush()
+        return p.wait()
+
+if FALLBACK_CPU:
+    rc = run(f"--smoke --out {OUT}/cpu_smoke", "cpu_smoke.log")
+    print("CPU smoke exit code", rc, "(proves the pipeline only; no learning)")
+    if GPU_NAME:
+        raise SystemExit("!! GPU session fell back to CPU: no training happened. Marking this version as failed.")
+else:
+    rc = run(f"--out {OUT} --ft-phases {FT_PHASES} --num-envs {NUM_ENVS} --total-hours {TOTAL_HOURS}", "train.log")
+    if rc != 0:
+        raise SystemExit(f"!! GPU run exited with code {rc}; see the traceback above (partial outputs are in {OUT}).")
+print(f"total wall time {(time.time() - T0) / 3600:.2f} h")
+"""),
+        code("""
+# ---- results: compact table + curves ----
+import json as _json, pandas as pd, matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+res_dir = OUT if os.path.exists(f"{OUT}/final_eval.json") else f"{OUT}/cpu_smoke"
+if os.path.exists(f"{res_dir}/evals.json"):
+    ev = _json.load(open(f"{res_dir}/evals.json"))
+    rows = []
+    for label, conds in ev.items():
+        for c, r in conds.items():
+            d, s = r["deterministic"]["aggregate"], r["stochastic"]["aggregate"]
+            rows.append(dict(policy=label, cond=c, det_success=f"{d['success']}/{d['n']}",
+                             det_cov=round(100 * d["coverage_mean"], 1), det_safety=d["safety_terminations"],
+                             sto_success=f"{s['success']}/{s['n']}", sto_cov=round(100 * s["coverage_mean"], 1),
+                             sto_safety=s["safety_terminations"], grasp=round(d["grasp_frac_mean"], 2)))
+    print(pd.DataFrame(rows).to_string(index=False))
+for f in ("demo_summary.json", "stages.json"):
+    if os.path.exists(f"{res_dir}/{f}"):
+        print(f, open(f"{res_dir}/{f}").read())
+if os.path.exists(f"{res_dir}/ft_metrics.csv"):
+    df = pd.read_csv(f"{res_dir}/ft_metrics.csv")
+    keys = ["train/coverage_final", "train/success_final", "train/safety_term", "kl_bc", "eval/coverage",
+            "eval/success"]
+    fig, ax = plt.subplots(1, len(keys), figsize=(4 * len(keys), 3.3))
+    for ph, g in df.groupby("phase", sort=False):
+        for a, k in zip(ax, keys):
+            if k in g:
+                gg = g[["env_steps", k]].dropna()
+                a.plot(gg["env_steps"], gg[k], marker=".", label=ph); a.set_title(k, fontsize=9)
+    ax[0].legend(); plt.tight_layout(); plt.savefig(f"{res_dir}/ft_curves.png", dpi=110)
+if os.path.exists(f"{res_dir}/bc_history.csv"):
+    print(pd.read_csv(f"{res_dir}/bc_history.csv").groupby("stage").tail(1).to_string(index=False))
+sh(f"cd /kaggle/working && tar czf hera_v04_outputs.tgz $(basename {OUT})", quiet=True)
+sh(f"ls -la {res_dir}")
+"""),
+    ]
+    return {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python",
+                                                        "name": "python3"},
+                                         "language_info": {"name": "python"},
+                                         "kaggle": {"accelerator": "nvidiaTeslaT4", "isInternetEnabled": True,
+                                                    "isGpuEnabled": True}},
+            "nbformat": 4, "nbformat_minor": 5}
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--commit", required=True)
-    p.add_argument("--minutes", default="30,65,45")
-    p.add_argument("--num-envs", type=int, default=2048)
-    p.add_argument("--out", default=str(ROOT / "notebooks" / "hera_ppo_mjx.ipynb"))
+    p.add_argument("--version", default="v04", choices=["v03", "v04"])
+    p.add_argument("--minutes", default="30,65,45", help="v03: budget per curriculum phase")
+    p.add_argument("--ft-phases", default="C:60,C_rand:45", help="v04: PPO fine-tune phases")
+    p.add_argument("--total-hours", type=float, default=3.2, help="v04: compute guard inside the run")
+    p.add_argument("--num-envs", type=int, default=None)
+    p.add_argument("--out", default=None)
     a = p.parse_args()
-    nb = build(a.commit, a.minutes, a.num_envs)
+    if a.version == "v04":
+        nb = build_v04(a.commit, a.ft_phases, a.num_envs or 1024, a.total_hours)
+        a.out = a.out or str(ROOT / "notebooks" / "hera_v04_bc_ppo.ipynb")
+    else:
+        nb = build(a.commit, a.minutes, a.num_envs or 2048)
+        a.out = a.out or str(ROOT / "notebooks" / "hera_ppo_mjx.ipynb")
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(nb, indent=1) + "\n")
     print("wrote", a.out)

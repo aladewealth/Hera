@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hera"
-version = "0.3.0"
+version = "0.4.0"
 description = "HERA: Household Embodied Reinforcement-learning Arena (MuJoCo ALOHA plate cleaning)"
 license = { text = "MIT (HERA code); BSD-3-Clause (vendored Menagerie ALOHA assets)" }
 requires-python = ">=3.10"

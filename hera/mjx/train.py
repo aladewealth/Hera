@@ -69,7 +69,7 @@ class TrainConfig:
     reward_scaling: float = 1.0
     policy_hidden: tuple = (256, 256, 128)
     value_hidden: tuple = (512, 256, 256)
-    init_noise_std: float = 0.6
+    init_noise_std: float = 0.6         # NOTE: ignored by brax tanh_normal policies (std = softplus(.)+1e-3, ~0.69 at init)
     num_eval_envs: int = 128
     eval_every_minutes: float = 8.0     # sets num_evals (also the checkpoint cadence)
     final_eval_seeds: int = 10
@@ -122,67 +122,12 @@ def benchmark_sps(env: HeraMJXEnv, num_envs: int, steps: int = 20) -> float:
     return num_envs * steps / (time.time() - t)
 
 
-def evaluate(env: HeraMJXEnv, make_policy, params, seeds, record_env: int | None = 0):
-    """Deterministic policy, one full episode per seed (vmapped). Returns per-seed results (+ a recorded rollout).
-    v0.2 semantics: a safety violation ends the episode (failure); otherwise success is read at the last step."""
-    policy = make_policy(params, deterministic=True)
-    keys = jax.vmap(jax.random.PRNGKey)(jp.asarray([10_000 + s for s in seeds]))
-    n = len(seeds)
-    T = env.episode_length
-
-    @jax.jit
-    def run(keys):
-        s0 = jax.vmap(env.reset)(keys)
-        hs0 = s0.pipeline_state
-        init = dict(done=jp.zeros(n, bool), cov=jp.mean(hs0.c, -1), success=jp.zeros(n, bool),
-                    success_any=jp.zeros(n, bool), vcode=jp.zeros(n, jp.int32), steps=jp.zeros(n, jp.int32),
-                    drift=jp.zeros(n), yaw=jp.zeros(n), fs_ok=jp.zeros(n, bool), grasp=jp.zeros(n),
-                    ret=jp.zeros(n))
-
-        def body(carry, k):
-            s, r = carry
-            act, _ = policy(s.obs, k)
-            ns = jax.vmap(env.step)(s, act)
-            live = ~r["done"]
-            hs = ns.pipeline_state
-            m = ns.metrics
-            last = (ns.done > 0) | (hs.steps >= T)
-            upd = lambda new, old: jp.where(live, new, old)
-            r2 = dict(done=r["done"] | (live & last),
-                      cov=upd(jp.mean(hs.c, -1), r["cov"]),
-                      success=upd(m["success_final"] > 0, r["success"]) if True else None,
-                      success_any=r["success_any"] | (live & (m["success_first"] > 0)),
-                      vcode=upd(m["violation_code"].astype(jp.int32), r["vcode"]),
-                      steps=upd(hs.steps, r["steps"]),
-                      drift=upd(hs.max_disp_pos, r["drift"]), yaw=upd(hs.max_disp_yaw, r["yaw"]),
-                      fs_ok=upd(m["final_state_ok"] > 0, r["fs_ok"]),
-                      grasp=r["grasp"] + live * m["grasp_frac"],
-                      ret=r["ret"] + live * ns.reward)
-            ns = jax.tree.map(lambda a, b: jp.where(live.reshape((-1,) + (1,) * (a.ndim - 1)), a, b), ns, s)
-            rec = (hs.data.qpos[record_env or 0], hs.c[record_env or 0])
-            return (ns, r2), rec
-
-        (_, r), rec = jax.lax.scan(body, (s0, init), jax.random.split(jax.random.PRNGKey(7), T))
-        return r, rec
-
-    r, (qpos_traj, c_traj) = run(keys)
-    r = jax.device_get(r)
-    per = []
-    for i, sd in enumerate(seeds):
-        per.append(dict(seed=int(sd), coverage=float(r["cov"][i]), success=bool(r["success"][i]),
-                        success_any=bool(r["success_any"][i]),
-                        safety_violation=HeraMJXEnv.VIOLATIONS[int(r["vcode"][i])],
-                        steps=int(r["steps"][i]), max_drift_mm=1000 * float(r["drift"][i]),
-                        max_yaw_deg=float(np.degrees(r["yaw"][i])), final_state_ok=bool(r["fs_ok"][i]),
-                        grasp_frac=float(r["grasp"][i]), episode_return=float(r["ret"][i])))
-    agg = dict(n=n, success=sum(p["success"] for p in per), success_any=sum(p["success_any"] for p in per),
-               coverage_mean=float(np.mean([p["coverage"] for p in per])),
-               coverage_std=float(np.std([p["coverage"] for p in per])),
-               safety_terminations=sum(bool(p["safety_violation"]) for p in per),
-               max_drift_mm_mean=float(np.mean([p["max_drift_mm"] for p in per])),
-               return_mean=float(np.mean([p["episode_return"] for p in per])))
-    rollout = dict(qpos=np.asarray(qpos_traj), c=np.asarray(c_traj), steps=per[record_env or 0]["steps"])
-    return dict(aggregate=agg, per_seed=per), rollout
+def evaluate(env: HeraMJXEnv, make_policy, params, n_episodes: int, deterministic: bool = True,
+             record: bool = True):
+    """v0.4: brax's own Evaluator on the training wrapper stack (hera.mjx.evaluation). Pass the TRAINING env (shaping
+    only changes the reward; the v0.2 success metric and the v0.2 return are read from the env's metrics)."""
+    from hera.mjx.evaluation import evaluate_policy
+    return evaluate_policy(env, make_policy, params, n_episodes, deterministic=deterministic, record=record)
 
 
 def render_rollout(cond: str, rollout: dict, out_path: str, style: str = "showcase", camera: str | None = None,
@@ -273,6 +218,7 @@ def train_curriculum(tc: TrainConfig, log=print):
         log(f"[hera] warm start from {tc.init_params}")
     network_factory = make_network_factory(tc)
     phase_reports = []
+    phase_params = {}
     make_policy = None
     for spec in tc.phases:
         spec = spec if isinstance(spec, PhaseSpec) else PhaseSpec(**spec)
@@ -330,44 +276,54 @@ def train_curriculum(tc: TrainConfig, log=print):
             params, make_policy = latest["params"], latest["make_policy"]
             log(f"[hera] phase {spec.name}: time budget reached at step {latest['step']:,}; keeping latest params")
         _save_params(pdir / "params_final.pkl", params)
-        # per-phase deterministic eval on its own condition (shaping off: v0.2 reward)
-        ev_env = make_env(spec.name, tc, shaping=False)
-        res, rollout = evaluate(ev_env, make_policy, params, list(range(tc.final_eval_seeds)))
+        # per-phase eval of THIS phase's policy on its own condition, on the training env/wrappers (v0.4 fix)
+        res, rollout = evaluate(env, make_policy, params, tc.final_eval_seeds, deterministic=True, record=False)
+        res["stochastic"], _ = evaluate(env, make_policy, params, tc.final_eval_seeds, deterministic=False,
+                                        record=False)
+        phase_params[spec.name] = params
         res.update(phase=spec.name, stopped_by_time=stopped, num_timesteps=num_timesteps, raw_env_sps=sps,
                    phase_wall_s=time.time() - t_phase)
         (out / f"eval_{spec.name}.json").write_text(json.dumps(res, indent=1))
-        log(f"[hera] phase {spec.name} eval ({tc.final_eval_seeds} seeds, deterministic): {res['aggregate']}")
+        log(f"[hera] phase {spec.name} eval ({tc.final_eval_seeds} episodes) det: {res['aggregate']} | "
+            f"stoch: {res['stochastic']['aggregate']}")
         phase_reports.append(res)
         run_cfg["phase_reports"] = [dict(phase=r["phase"], num_timesteps=r["num_timesteps"],
                                          raw_env_sps=r["raw_env_sps"], phase_wall_s=r["phase_wall_s"],
                                          stopped_by_time=r["stopped_by_time"]) for r in phase_reports]
         (out / "run_config.json").write_text(json.dumps(run_cfg, indent=1, default=str))
-        del env, ev_env, rollout
+        del env, rollout
+        from hera.mjx.evaluation import clear_evaluators
+        clear_evaluators()
         _free_memory()                              # compiled phase programs pile up otherwise (OOM on 8 GB hosts)
     fcsv.close()
     if tc.skip_final_eval:
         log(f"[hera] done (final eval skipped) in {(time.time() - t_start) / 60:.1f} min -> {out}")
         return {}
 
-    # final eval: the final policy on every condition
+    # final eval (v0.4): the final curriculum policy AND each phase's own policy, on every condition, deterministic
+    # and stochastic. (v0.3 scored only the final policy, so its "A" row was the C_rand policy on a pinned plate.)
+    from hera.mjx.evaluation import TABLE_HEADER, clear_evaluators, table_row
     final = {}
     rollouts = {}
+    md = [TABLE_HEADER]
     for cond in CONDITION_CONFIGS:
-        ev_env = make_env(cond, tc, shaping=False)
-        res, rollout = evaluate(ev_env, make_policy, params, list(range(tc.final_eval_seeds)))
-        final[cond] = res
-        rollouts[cond] = rollout
+        ev_env = make_env(cond, tc)
+        final[cond] = {}
+        cands = [("final", params)] + [(f"phase_{k}", v) for k, v in phase_params.items() if k == cond
+                                       and v is not params]
+        for label, pr in cands:
+            det, roll = evaluate(ev_env, make_policy, pr, tc.final_eval_seeds, deterministic=True,
+                                 record=(label == "final" and cond == tc.render_condition))
+            sto, _ = evaluate(ev_env, make_policy, pr, tc.final_eval_seeds, deterministic=False, record=False)
+            final[cond][label] = dict(deterministic=det, stochastic=sto)
+            if roll is not None:
+                rollouts[cond] = roll
+            md += [table_row(f"{label} / {cond} / det", det), table_row(f"{label} / {cond} / sto", sto)]
+            log(f"[hera] final eval {label} on {cond}: det {det['aggregate']} | sto {sto['aggregate']}")
         del ev_env
+        clear_evaluators()
         _free_memory()
-        log(f"[hera] final eval {cond}: {res['aggregate']}")
     (out / "final_eval.json").write_text(json.dumps(final, indent=1))
-    md = ["| condition | success (v0.2) | success at any step | coverage % | safety terms | max drift mm | return |",
-          "|---|---|---|---|---|---|---|"]
-    for cond, r in final.items():
-        a = r["aggregate"]
-        md.append(f"| {cond} | {a['success']}/{a['n']} | {a['success_any']}/{a['n']} | "
-                  f"{100 * a['coverage_mean']:.1f} ± {100 * a['coverage_std']:.1f} | {a['safety_terminations']} | "
-                  f"{a['max_drift_mm_mean']:.1f} | {a['return_mean']:.2f} |")
     (out / "final_eval.md").write_text("\n".join(md) + "\n")
     log("\n".join(md))
     np.savez_compressed(out / "eval_rollouts.npz", **{f"{k}_{kk}": v for k, r in rollouts.items()

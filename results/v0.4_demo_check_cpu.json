@@ -1,0 +1,50 @@
+{
+ "C_noise0.0": {
+  "episodes": 4,
+  "steps": 1807,
+  "beta": 1.0,
+  "noise": 0.0,
+  "success": 3,
+  "coverage_mean": 0.7470238208770752,
+  "coverage_std": 0.4313217863324931,
+  "safety_terminations": 1,
+  "teacher_grasp_established": 0.75,
+  "wall_s": 45.86186671257019
+ },
+ "C_noise0.1": {
+  "episodes": 4,
+  "steps": 2400,
+  "beta": 1.0,
+  "noise": 0.1,
+  "success": 3,
+  "coverage_mean": 0.9940476417541504,
+  "coverage_std": 0.005952358245849609,
+  "safety_terminations": 0,
+  "teacher_grasp_established": 1.0,
+  "wall_s": 5.900182008743286
+ },
+ "C_rand_noise0.0": {
+  "episodes": 4,
+  "steps": 2400,
+  "beta": 1.0,
+  "noise": 0.0,
+  "success": 4,
+  "coverage_mean": 0.9690399765968323,
+  "coverage_std": 0.026876418983055813,
+  "safety_terminations": 0,
+  "teacher_grasp_established": 1.0,
+  "wall_s": 45.17248868942261
+ },
+ "C_rand_noise0.1": {
+  "episodes": 4,
+  "steps": 2400,
+  "beta": 1.0,
+  "noise": 0.1,
+  "success": 4,
+  "coverage_mean": 0.9786405265331268,
+  "coverage_std": 0.02974793059087766,
+  "safety_terminations": 0,
+  "teacher_grasp_established": 1.0,
+  "wall_s": 5.9301981925964355
+ }
+}

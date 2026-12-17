@@ -5,10 +5,11 @@ wipes it with a sponge, and every dirt region on the plate has a cleanliness val
 
 Research question: **how much manipulation skill can a compact policy learn on a limited training budget?**
 
-> Status: **v0.3 — PPO on MJX, built but not yet trained.** v0.3 adds a GPU-batched MJX port of the env (conditions
-> A, C, C+randomized), a CPU↔MJX parity check (9/9 runs within tolerance), a Brax PPO trainer with a state-only actor
-> and a privileged critic (curriculum A → C → C+rand), and a Kaggle notebook to run it on a free GPU. Only a tiny CPU
-> smoke run has been made: **there is still no trained policy and no learning result.**
+> Status: **v0.4 — experiment C (scripted teacher → BC + DAgger → PPO fine-tune) built and CPU-smoke-tested; GPU run
+> not launched yet.** The first GPU run of v0.3 (PPO from scratch, Kaggle T4, 2 h 42 min) gave **0/10 v0.2 successes
+> in every condition**: the policy learned to reach and wipe but never to grip the plate. v0.4 also explains and fixes
+> the v0.3 eval mismatch (in-training eval ≈ 100 % coverage vs final eval 64.6 % with 10/10 safety stops on A): the
+> rollout math was fine, the final eval scored a different policy (see "v0.3 results" below).
 > v0.2 (scripted bimanual control: free plate cleaned to ≥ 90 % in 10/10 seeds with zero arm collisions) is tag
 > `v0.2`; v0.1 is the frozen baseline (tag `v0.1`, `results/v0.1_baseline.json`).
 
@@ -23,7 +24,8 @@ Training-look video: [`media/wiper_condition_C.mp4`](media/wiper_condition_C.mp4
 pip install -r requirements.txt            # torch CPU wheel: --index-url https://download.pytorch.org/whl/cpu
 pip install -e .
 python -m pytest -q tests                  # 31 v0.1/v0.2 tests (1 vision test skips without offscreen GL)
-                                           # + tests/test_mjx.py (4 + 1 opt-in), skipped if the MJX stack isn't installed
+                                           # + tests/test_mjx.py (4 + 1 opt-in) + tests/test_eval_parity.py (2),
+                                           #   skipped if the MJX stack isn't installed
 python scripts/eval_conditions.py          # v0.2 ablation: 10 seeds x {A, B, C, C+rand} -> results/v0.2_conditions.*
 python scripts/diagnose_collisions.py --condition C --controller v02    # log cross-arm contact pairs, if any
 # Rendering needs offscreen GL: MUJOCO_GL=egl (GPU or libegl1) or osmesa. Without root/system GL:
@@ -45,10 +47,199 @@ info["coverage"], info["is_success"], info["final_state_ok"], info["max_plate_di
 info["privileged"]   # critic-only simulator state; never part of obs
 ```
 
+## v0.4 — Experiment C: scripted teacher → BC (+DAgger) → PPO fine-tune
+
+> **Status: built, CPU-smoke-tested, not trained.** Nothing below is a learning result. The Kaggle notebook
+> `notebooks/hera_v04_bc_ppo.ipynb` runs it on a T4 (not launched yet).
+
+### v0.3 results (Kaggle T4, first real GPU run) — honest
+
+One run, Kaggle "V2" (T4, 2 h 42 min wall), curriculum A (30 min) → C (65 min) → C_rand (45 min), 2048 envs, Brax
+PPO, state-only actor + privileged critic, shaping on for training only.
+
+| | A (pinned) | C (free, grip) | C_rand |
+|---|---|---|---|
+| v0.2 success, final eval (10 seeds, deterministic) | **0/10** | **0/10** | **0/10** |
+| coverage, final eval | 64.6 ± 10.7 % | 59.2 ± 21.7 % | 52.4 ± 25.2 % |
+| safety terminations, final eval | 10/10 | (see run outputs) | (see run outputs) |
+| training coverage (stochastic rollouts) | 0.00 → 0.99 over phase A | | |
+| in-training eval (128 envs, deterministic) | ~100 % coverage, no safety stops | | |
+
+What it learned: reaching the plate and wiping (coverage rises to ~1.0 on A in training). What it did not learn: the
+left-arm grasp, at all (grasp never appears), so C/C_rand cannot meet the stability clause, and the final-state clause
+(tools lifted clear, arms still) was never met either. **PPO from scratch did not solve the task in this budget.**
+
+**The eval mismatch, and what it actually was.** On A the in-training eval read ~100 % coverage with no safety stops
+while the final eval read 64.6 % with 10/10 safety stops. Suspects checked (`scripts/diag_eval_parity.py` →
+`results/v0.4_eval_parity_diag.json`):
+
+- *Different rollout math / env config / episode length / reset / normalizer / action scaling between Brax's eval and
+  ours?* **No.** On identical params and identical reset keys, the v0.3 `evaluate` loop reproduces Brax's evaluator
+  exactly, both for a trained-for-a-few-steps policy and for a deliberately saturated policy (deterministic actions
+  pinned at ±1) that trips the 150 N force limit in 6/8 episodes: same terminations, same episode lengths, same return
+  to 1e-7. The normalizer is inside the (normalizer, policy, value) params tuple Brax returns, and `make_policy` applies
+  it in both paths; the tanh squashing and the env's `clip(-1, 1)` are the same in both.
+- *Deterministic mean actions saturating?* Both evals were deterministic, so this cannot explain a gap between them.
+  (Saturated, contact-heavy policies are numerically fragile, though: an earlier hand-written v0.4 loop, compiled
+  differently, flipped 1 of those 8 episodes. Brax's own Evaluator is now used for scoring to remove that class of
+  difference.)
+- *Wrong checkpoint?* **Yes, by design.** `final_eval` evaluated only the *last* curriculum policy (after C_rand) on
+  all three conditions. Its "A" row is the C_rand-trained policy on a pinned plate, not the A-phase policy that the
+  ~100 % in-training eval measured. The A-phase policy's own 10-seed eval is in `eval_A.json` of the run outputs.
+  A secondary difference: in-training evals average 128 episodes from Brax's keys, the final eval used 10 seeds.
+
+So the root cause is a reporting bug (comparing two different policies), not a physics or harness bug. Why the
+C_rand policy hits safety stops on the pinned plate is not established: the scripted C behaviour (grip, hold, push back
+against drift) on A's pinned plate stays at ~15 N peak robot force and succeeds 3/3 (`results/v0.4_teacher_parity.json`,
+`grip_behaviour_on_pinned_plate_A`), so it is something the learned policy does, not gripping a welded plate as such.
+The per-seed `safety_violation` names in the run's `final_eval.json` would say which limit tripped.
+
+Two smaller findings from the same review: `init_noise_std=0.6` in v0.3's config was silently ignored (Brax's
+tanh-normal policy head learns its std through a softplus, ≈0.69 at init); and v0.3 never reported the stochastic
+policy, which is the one PPO actually optimises.
+
+### The fix (all evaluation goes through `hera/mjx/evaluation.py`)
+
+- Scoring is **brax's own `acting.Evaluator`** (per-episode metrics with `aggregate_episodes=False`) on
+  `envs.training.wrap` (Vmap + Episode + AutoReset + EvalWrapper) with the training env, the same episode length and
+  the same params tuple / `make_policy`. A fixed key gives every policy the same reset states.
+- **Every policy × every condition × {deterministic, stochastic}** is reported (v0.3 curriculum: the final policy and
+  each phase's own policy; v0.4: BC, BC + DAgger, after PPO-C, after PPO-C_rand).
+- The v0.2 success metric is unchanged.
+- Regression test `tests/test_eval_parity.py`: a tiny Brax PPO run, then `evaluate_policy` on the reconstructed
+  in-training eval key must reproduce Brax's logged `eval/episode_*` metrics (return to 1e-5, coverage, safety
+  terminations, episode length).
+- `hera/mjx/train.py` (the v0.3 curriculum) uses the same evaluator now.
+
+### What v0.4 adds
+
+| piece | where | notes |
+|---|---|---|
+| JAX teacher | `hera/mjx/teacher.py` | line-by-line port of the v0.2 `BimanualScriptedController` (same phases, gains, waypoints, arrival tests) as a pure, vmappable function; its state machine (`TState`) advances on whatever state the env is in, so it can label student states (DAgger) |
+| teacher parity | `scripts/teacher_parity.py` → `results/v0.4_teacher_parity.json` | JAX teacher vs the numpy controller driving the same MJX env from the same reset |
+| demos / BC / DAgger / PPO fine-tune | `hera/mjx/bcppo.py` | batched collection on Brax's wrapper stack; BC of the Brax tanh-Gaussian actor; DAgger; custom PPO loop reusing Brax's PPO loss (critic warm-up + decaying KL to the BC policy) |
+| pipeline | `scripts/train_bc_ppo.py` | demos → BC → DAgger → eval → PPO C → PPO C_rand → final eval (det + sto) → mp4; per-stage wall times in `stages.json`; global time guard |
+| eval | `hera/mjx/evaluation.py`, `scripts/diag_eval_parity.py` | above |
+| Kaggle | `notebooks/hera_v04_bc_ppo.ipynb` (`scripts/make_kaggle_notebook.py --version v04`) | keeps the cuda13-plugin uninstall and the loud failure on CPU fallback; prints a compact results table |
+
+### Experiment C design (decisions and why)
+
+1. **Teacher demos** in the MJX env (privileged teacher: reads the true plate pose, targets, finger forces), 256
+   episodes × 600 steps per condition for A, C, C_rand, batched 128 envs at a time. Executed teacher arm actions get
+   N(0, 0.1²) noise (labels stay clean; grippers excluded), DART-style: the observation contains the previous action,
+   and without noise BC can learn "repeat the last action" (the copycat shortcut) instead of reacting to the state.
+2. **One student for the free-plate conditions.** BC trains on **C + C_rand** demos only. A demos are generated and
+   scored but not cloned: in A the teacher parks the left arm, in C it grips, and a state-only student cannot tell A
+   from C at t = 0 (same home pose, plate pose unobserved). Mixing them would teach it to average two incompatible
+   behaviours. A is still evaluated (transfer) and can be fine-tuned with `--ft-phases ...,A:10`.
+3. **BC**: the same actor PPO uses (Brax tanh-Gaussian MLP 256-256-128 on the 70-dim state obs). Loss = MSE between
+   tanh(mean) and the teacher action + 0.1 × (std − 0.25)², so PPO starts from a sensible exploration std. 5 % of
+   demo steps are held out (held-out MSE is logged).
+4. **Normalizer**: fitted on the demo data, std floored (0.1 for actor obs, which are bounded in [−1, 1]), then
+   **frozen** through DAgger and PPO, so PPO cannot shift the BC actor's inputs under it. (Without the floor, obs dims
+   that never vary in the demos blew up to huge normalized values on student states: the CPU smoke caught it.)
+5. **DAgger** (because the student lacks the plate pose and the teacher's phase): 3 iterations, each rolls the student
+   out with the teacher's action executed with probability β = 0.5, 0.25, 0.125, relabels every visited state with the
+   teacher, aggregates, and continues BC for 8k steps at half the learning rate.
+6. **PPO fine-tune** from the BC + DAgger actor (C for 60 min, then C_rand for 45 min, both shrunk by the global
+   guard): Brax's PPO loss (clipped surrogate, value loss, entropy, GAE λ 0.95, γ 0.99), separate Adam optimisers for
+   actor (1e-4) and critic (3e-4). **Critic warm-up**: the first 40 iterations (10 in later phases) update only the
+   privileged critic, which starts from scratch. **KL regulariser**: + w · KL(π ‖ π_anchor) on the rollout states,
+   analytic Gaussian KL in pre-tanh space, w decaying linearly 1.0 → 0 over 60 % of the actor phase (in iterations or
+   wall-clock, whichever runs out first). The anchor is the policy the phase started from (the BC + DAgger actor for C).
+   Shaping is the v0.3 training shaping (logged in `run_config.json`); evaluation never uses it.
+7. **Logged**: demo summary (teacher success/coverage/safety/grasp per condition), BC and DAgger loss curves
+   (`bc_history.csv`), DAgger rollout stats and held-out MSE per iteration (`dagger.json`), BC-only and
+   BC + DAgger evals, the PPO curve (`ft_metrics.csv`: train coverage/success/safety from finished episodes, KL to the
+   anchor, value loss, in-loop eval every 6 min), and the final table (`final_eval.md`).
+
+### Teacher parity (JAX port vs numpy controller, same MJX env, seed 0, 600 steps)
+
+| cond | numpy controller cov / success | JAX teacher cov / success | actions identical (|Δ| < 1e-3) until step |
+|---|---|---|---|
+| C | 100 % / ✓ | 100 % / ✓ | 64 |
+| A | 98.8 % / ✓ | 97.6 % / ✓ | 9 |
+| C_rand | 100 % / ✓ | 100 % / ✓ | 65 |
+
+The port is float32 JAX vs float64 numpy on the same float32 state, so threshold tests (arrival, grasp) and the
+rotation error (divided by the 0.05 rad step) drift apart after some steps; the outcome is what has to agree, and it
+does (3/3, both grasp in C/C_rand). One seed per condition: a sanity check, not a proof.
+
+### Batched teacher demos on CPU (`results/v0.4_demo_check_cpu.json`, 4 episodes each, full 600 steps)
+
+| cond | demo noise | success | coverage | safety terms | grasp established |
+|---|---|---|---|---|---|
+| C | 0.0 | 3/4 | 74.7 ± 43.1 % | 1 | 3/4 |
+| C | 0.1 | 3/4 | 99.4 ± 0.6 % | 0 | 4/4 |
+| C_rand | 0.0 | 4/4 | 96.9 ± 2.7 % | 0 | 4/4 |
+| C_rand | 0.1 | 4/4 | 97.9 ± 3.0 % | 0 | 4/4 |
+
+So the teacher is a good but not perfect demonstrator in MJX (v0.3's parity run had it 3/3 per condition; here one
+C episode ends in a safety stop). Demos are not filtered by outcome: every label is still what the teacher would do
+in that state. The noisy demos are at least as good as the clean ones on this tiny sample.
+
+### CPU smoke (no learning claims)
+
+`python scripts/train_bc_ppo.py --smoke --out /tmp/hera_v04_smoke` (aarch64, 2 cores, 8 GB, jax CPU): condition C
+only, 40-step episodes, 8 demo episodes, 200 BC steps, 1 DAgger iteration (8 episodes, 100 BC steps), 4 PPO
+iterations at 8 envs (critic warm-up 1), 32×32 nets, 4 eval episodes per mode. Every stage ran end to end in
+**7.6 min**, nearly all of it JIT compilation:
+
+| stage | demo gen | BC | eval BC (det + sto) | DAgger 1 | eval BC+DAgger | PPO C (4 iters + 2 in-loop evals) | eval PPO-C | final + render |
+|---|---|---|---|---|---|---|---|---|
+| wall s | 40 | 3 | 122 | 2 | 1 | 125 | 116 | 39 |
+
+BC loss 0.151 → 0.007 on the 304 demo steps (held-out MSE 0.009); DAgger continued it to 0.006 on 624 steps; PPO ran
+critic-only then actor updates with the KL term (KL to anchor ≈ 0.007). All evals are 0/4 at 0 % coverage, as they
+must be: 40 steps is shorter than the teacher's approach, so even the demos are 0/8. Rendering was skipped (no
+offscreen GL on this box; the run carries on, as designed). **This proves the pipeline runs; it says nothing about
+learning.**
+
+### Budget (T4, planned; guarded, never measured on a GPU)
+
+| stage | planned | how it is bounded |
+|---|---|---|
+| installs + clone | ~5 min | notebook |
+| demo gen (3 × 256 episodes × 600 steps) | ~5–10 min | episode count |
+| BC (20k steps, batch 4096) | ~3–5 min | step count |
+| DAgger (3 × 2 conditions × 128 episodes + 3 × 8k BC steps) | ~10–15 min | counts |
+| evals (BC, BC+DAgger, PPO-C, PPO-C_rand) × 3 conditions × det/sto × 20 episodes | ~10–15 min | counts; evaluators compiled once and reused on GPU |
+| PPO fine-tune C | 60 min | wall-clock budget |
+| PPO fine-tune C_rand | 45 min | wall-clock budget |
+| final table + mp4 | ~5 min | 20 min reserved |
+| **total** | **~2.5–2.8 h** | `--total-hours 3.2` guard shrinks the PPO phases to fit; ≤ 3.5 h with installs |
+
+```bash
+pip install -r requirements-mjx.txt && pip install -e .
+python scripts/diag_eval_parity.py --cond A --out results/v0.4_eval_parity_diag.json   # eval harness diagnosis
+python scripts/teacher_parity.py --conds C,A,C_rand --cross --out results/v0.4_teacher_parity.json
+python scripts/train_bc_ppo.py --smoke --out /tmp/hera_v04_smoke                     # CPU, every stage, tiny
+python scripts/train_bc_ppo.py --out runs/hera_v04                                    # GPU, ~3 h
+python scripts/make_kaggle_notebook.py --version v04 --commit <sha>                    # regenerate the notebook
+```
+
+### Risks / honest gaps (v0.4)
+
+- **Untrained.** Whether BC + DAgger reproduces the grip from proprioception + contact alone is the open question.
+  The student has no plate pose and no phase variable; it must infer phase from its own joint state, previous action
+  and contact. A recurrent or frame-stacked actor may be needed if DAgger plateaus.
+- **Copycat risk**: the previous action is in the observation; demo noise and DAgger are the mitigations, not a proof.
+- **MJX ≠ CPU physics in the grip.** Any GPU-trained policy still has to be re-checked in the CPU env before a result
+  is claimed (same obs/action layout).
+- **KL anchor and warm-up lengths are first guesses**; if PPO erodes the BC grip, raise `--kl-coef` or
+  `--kl-decay-frac`, or lower `--lr`.
+- **Frozen normalizer**: protects the BC actor, but PPO cannot adapt it to states the demos never visited (floored std
+  bounds the damage).
+- **Throughput unknown on T4** for the teacher-in-the-loop collection and the custom PPO loop; the PPO phases are
+  wall-clock bounded, the collection stages are count bounded (watch `stages.json`).
+- Condition A is not cloned (see design 2), so A results are transfer numbers.
+
 ## v0.3 — PPO on MJX (GPU-batched), state-only actor + privileged critic
 
-> **Status: training stack built and smoke-tested on CPU only. No GPU run has been made yet, so there is no learning
-> result to report.** Everything below says what the code does and what was checked, not what a policy can do.
+> **Status: one GPU run made (Kaggle T4; results and the eval-mismatch diagnosis are in the v0.4 section above):
+> 0/10 success in every condition.** The rest of this section describes the v0.3 code as built; its final-eval design
+> was fixed in v0.4 (`hera/mjx/train.py` now scores the final AND each phase's policy, det + stochastic, with brax's
+> Evaluator).
 
 ### What v0.3 adds
 
@@ -162,8 +353,7 @@ of memory on 8 GB).
 
 ### Honest gaps (v0.3)
 
-- **No trained policy and no GPU run yet.** Throughput, memory at 2048 envs, compile times and the 3.5 h budget on a
-  T4/P100 are estimates.
+- **One GPU run, no success** (v0.4 section). Its final eval scored only the last curriculum policy (fixed in v0.4).
 - MJX physics ≠ CPU physics in the grip (see parity). Sim-to-sim transfer back to the CPU env is untested.
 - Shaping weights are first guesses, not tuned; PPO hyperparameters are Playground-style defaults.
 - Multi-GPU (T4 ×2) is not used: `--max-devices 1`; the pmap path with the compat shim is untested.
@@ -392,6 +582,9 @@ hera/
   mjx/parity.py            CPU vs MJX closed-loop parity harness
   mjx/train.py             Brax PPO curriculum, eval (v0.2 metric), checkpoints, metrics.csv, mp4 replay
   mjx/compat.py            jax>=0.10 shim for brax 0.14.2 (device_put_replicated)
+  mjx/evaluation.py        v0.4 eval: brax's own Evaluator, per episode, det + stochastic, v0.2 metric
+  mjx/teacher.py           v0.4 JAX port of the v0.2 scripted controller (privileged teacher, vmappable)
+  mjx/bcppo.py             v0.4 demos, BC, DAgger, PPO fine-tune (critic warm-up + decaying KL to BC)
   assets/aloha/            Menagerie ALOHA (BSD-3, unmodified) + HERA_SOURCE.txt
   assets/hera_textures/    procedural showcase textures (generated, MIT)
 scripts/
@@ -405,12 +598,16 @@ scripts/
   train_mjx.md             v0.2-era design note for the MJX port (implemented in v0.3, see hera/mjx/)
   train_mjx.py             v0.3 Brax PPO curriculum on MJX (GPU; --smoke for a tiny CPU run)
   mjx_parity.py            CPU vs MJX parity -> results/v0.3_mjx_parity.json
-  make_kaggle_notebook.py  generates notebooks/hera_ppo_mjx.ipynb (pinned commit)
+  make_kaggle_notebook.py  generates notebooks/hera_v04_bc_ppo.ipynb (--version v04) / hera_ppo_mjx.ipynb (v03)
+  train_bc_ppo.py          v0.4 pipeline: demos -> BC (+DAgger) -> eval -> PPO fine-tune -> final eval -> mp4
+  diag_eval_parity.py      v0.4 eval-harness diagnosis -> results/v0.4_eval_parity_diag.json
+  teacher_parity.py        v0.4 JAX teacher vs numpy controller -> results/v0.4_teacher_parity.json
   egl_env.sh               headless rendering helper (user-space Mesa)
 configs/                   default.json (full) + per-curriculum and per-condition overrides
 results/                   v0.1_baseline.json (frozen) + v0.2_conditions.{json,md,png} + v0.3_mjx_parity.json
-notebooks/                 hera_ppo_mjx.ipynb (Kaggle GPU run of the v0.3 curriculum)
-tests/                     test_env.py (v0.1 suite, updated) + test_v02.py + test_mjx.py
+                           + v0.4_eval_parity_diag.json, v0.4_teacher_parity.json, v0.4_demo_check_cpu.json
+notebooks/                 hera_v04_bc_ppo.ipynb (v0.4 experiment C) + hera_ppo_mjx.ipynb (v0.3 curriculum)
+tests/                     test_env.py (v0.1 suite, updated) + test_v02.py + test_mjx.py + test_eval_parity.py
 media/                     v0.2 showcase mp4 + hero still, condition C mp4; v0.1 wiper video/frames, HDF5 demo, PPO log
 ```
 

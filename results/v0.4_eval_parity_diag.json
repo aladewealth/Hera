@@ -1,0 +1,50 @@
+{
+ "condition": "A",
+ "episode_length": 30,
+ "step": 320,
+ "in_training": {
+  "coverage": 0.0,
+  "safety_term": 0.0,
+  "success": 0.0,
+  "reward": 0.07892338931560516,
+  "avg_len": 30.0
+ },
+ "v04_final_eval": {
+  "coverage": 0.0,
+  "safety_term": 0.0,
+  "success": 0.0,
+  "reward": 0.07892339141108096,
+  "avg_len": 30.0
+ },
+ "v04_reward_exact": true,
+ "v03_final_eval_same_keys": {
+  "coverage_mean": 0.0,
+  "success": 0,
+  "safety_terminations": 0,
+  "steps_mean": 30.0
+ },
+ "saturated_policy": {
+  "brax_evaluator": {
+   "coverage": 0.0,
+   "safety_term": 0.75,
+   "avg_len": 22.75,
+   "reward": -1.425626516342163
+  },
+  "v04_final_eval": {
+   "coverage": 0.0,
+   "safety_term": 0.75,
+   "avg_len": 22.75,
+   "reward": -1.425626516342163,
+   "violations": {
+    "force_limit": 6
+   }
+  },
+  "v03_final_eval_same_keys": {
+   "coverage_mean": 0.0,
+   "success": 0,
+   "safety_terminations": 6,
+   "steps_mean": 22.75
+  }
+ },
+ "wall_s": 211.6267659664154
+}

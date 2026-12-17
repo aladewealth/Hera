@@ -1,0 +1,120 @@
+{
+ "parity": [
+  {
+   "condition": "C",
+   "seed": 0,
+   "numpy_controller": {
+    "steps": 600,
+    "coverage": 1.0,
+    "success": true,
+    "violation": "",
+    "left_phase": "done",
+    "right_phase": "done",
+    "grasp": true,
+    "wall_s": 19.4
+   },
+   "jax_teacher": {
+    "steps": 600,
+    "coverage": 1.0,
+    "success": true,
+    "violation": "",
+    "left_phase": 7,
+    "right_phase": 4,
+    "grasp": true,
+    "wall_s": 20.0
+   },
+   "actions_identical_until_step": 64,
+   "max_action_diff_first_50": 0.0006229802966117859,
+   "coverage_diff_points": 0.0,
+   "outcome_agree": true
+  },
+  {
+   "condition": "A",
+   "seed": 0,
+   "numpy_controller": {
+    "steps": 600,
+    "coverage": 0.9880952835083008,
+    "success": true,
+    "violation": "",
+    "left_phase": "done",
+    "right_phase": "done",
+    "grasp": false,
+    "wall_s": 18.3
+   },
+   "jax_teacher": {
+    "steps": 600,
+    "coverage": 0.9761905074119568,
+    "success": true,
+    "violation": "",
+    "left_phase": 7,
+    "right_phase": 4,
+    "grasp": false,
+    "wall_s": 20.6
+   },
+   "actions_identical_until_step": 9,
+   "max_action_diff_first_50": 0.06366117298603058,
+   "coverage_diff_points": 1.1904776096343994,
+   "outcome_agree": true
+  },
+  {
+   "condition": "C_rand",
+   "seed": 0,
+   "numpy_controller": {
+    "steps": 600,
+    "coverage": 1.0,
+    "success": true,
+    "violation": "",
+    "left_phase": "done",
+    "right_phase": "done",
+    "grasp": true,
+    "wall_s": 18.8
+   },
+   "jax_teacher": {
+    "steps": 600,
+    "coverage": 1.0,
+    "success": true,
+    "violation": "",
+    "left_phase": 7,
+    "right_phase": 4,
+    "grasp": true,
+    "wall_s": 20.6
+   },
+   "actions_identical_until_step": 65,
+   "max_action_diff_first_50": 0.0006561502814292908,
+   "coverage_diff_points": 0.0,
+   "outcome_agree": true
+  }
+ ],
+ "grip_behaviour_on_pinned_plate_A": [
+  {
+   "seed": 0,
+   "steps": 600,
+   "coverage": 0.9880952835083008,
+   "success": true,
+   "violation": "",
+   "max_robot_force_N": 14.783515930175781,
+   "left_phase": 7,
+   "grasp": true
+  },
+  {
+   "seed": 1,
+   "steps": 600,
+   "coverage": 1.0,
+   "success": true,
+   "violation": "",
+   "max_robot_force_N": 15.501260757446289,
+   "left_phase": 7,
+   "grasp": true
+  },
+  {
+   "seed": 2,
+   "steps": 600,
+   "coverage": 0.9761905074119568,
+   "success": true,
+   "violation": "",
+   "max_robot_force_N": 14.961305618286133,
+   "left_phase": 7,
+   "grasp": true
+  }
+ ]
+}

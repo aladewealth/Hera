@@ -1,0 +1,349 @@
+{
+ "bc_noprev": {
+  "A det": {
+   "success": 14,
+   "cov": 91.8,
+   "grasp": 0.37,
+   "stops": 0,
+   "viol": {},
+   "drift_med": 1.0,
+   "fails": {
+    "success": 14,
+    "missed wipe coverage": 6
+   }
+  },
+  "A sto": {
+   "success": 5,
+   "cov": 80.4,
+   "grasp": 0.35,
+   "stops": 0,
+   "viol": {},
+   "drift_med": 1.0,
+   "fails": {
+    "missed wipe coverage": 15,
+    "success": 5
+   }
+  },
+  "C det": {
+   "success": 15,
+   "cov": 95.5,
+   "grasp": 0.38,
+   "stops": 0,
+   "viol": {},
+   "drift_med": 14.0,
+   "fails": {
+    "success": 15,
+    "plate not stabilized (drift over tolerance)": 2,
+    "missed wipe coverage": 3
+   }
+  },
+  "C sto": {
+   "success": 3,
+   "cov": 78.8,
+   "grasp": 0.36,
+   "stops": 1,
+   "viol": {
+    "arm_collision": 1
+   },
+   "drift_med": 28.0,
+   "fails": {
+    "plate not stabilized (drift over tolerance)": 16,
+    "safety stop: arm_collision": 1,
+    "success": 3
+   }
+  },
+  "C_rand det": {
+   "success": 2,
+   "cov": 50.1,
+   "grasp": 0.29,
+   "stops": 4,
+   "viol": {
+    "arm_collision": 4
+   },
+   "drift_med": 46.0,
+   "fails": {
+    "plate not stabilized (drift over tolerance)": 11,
+    "never grasped": 2,
+    "success": 2,
+    "safety stop: arm_collision": 4,
+    "missed wipe coverage": 1
+   }
+  },
+  "C_rand sto": {
+   "success": 1,
+   "cov": 47.3,
+   "grasp": 0.23,
+   "stops": 1,
+   "viol": {
+    "force_limit": 1
+   },
+   "drift_med": 60.0,
+   "fails": {
+    "never grasped": 3,
+    "plate not stabilized (drift over tolerance)": 15,
+    "safety stop: force_limit": 1,
+    "success": 1
+   }
+  }
+ },
+ "r1": {
+  "A det": {
+   "success": 2,
+   "cov": 90.5,
+   "grasp": 0.79,
+   "stops": 0,
+   "viol": {},
+   "drift_med": 1.0,
+   "fails": {
+    "arms not released at end": 11,
+    "missed wipe coverage": 7,
+    "success": 2
+   }
+  },
+  "A sto": {
+   "success": 1,
+   "cov": 44.1,
+   "grasp": 0.63,
+   "stops": 1,
+   "viol": {
+    "arm_collision": 1
+   },
+   "drift_med": 2.0,
+   "fails": {
+    "missed wipe coverage": 17,
+    "success": 1,
+    "safety stop: arm_collision": 1,
+    "arms not released at end": 1
+   }
+  },
+  "C det": {
+   "success": 1,
+   "cov": 94.2,
+   "grasp": 0.58,
+   "stops": 3,
+   "viol": {
+    "arm_collision": 3
+   },
+   "drift_med": 30.0,
+   "fails": {
+    "arms not released at end": 2,
+    "plate not stabilized (drift over tolerance)": 14,
+    "safety stop: arm_collision": 3,
+    "success": 1
+   }
+  },
+  "C sto": {
+   "success": 0,
+   "cov": 53.0,
+   "grasp": 0.62,
+   "stops": 3,
+   "viol": {
+    "arm_collision": 3
+   },
+   "drift_med": 79.0,
+   "fails": {
+    "never grasped": 2,
+    "plate not stabilized (drift over tolerance)": 15,
+    "safety stop: arm_collision": 3
+   }
+  },
+  "C_rand det": {
+   "success": 1,
+   "cov": 37.1,
+   "grasp": 0.22,
+   "stops": 3,
+   "viol": {
+    "arm_collision": 3
+   },
+   "drift_med": 80.0,
+   "fails": {
+    "plate not stabilized (drift over tolerance)": 5,
+    "never grasped": 10,
+    "missed wipe coverage": 1,
+    "safety stop: arm_collision": 3,
+    "success": 1
+   }
+  },
+  "C_rand sto": {
+   "success": 0,
+   "cov": 31.2,
+   "grasp": 0.22,
+   "stops": 2,
+   "viol": {
+    "arm_collision": 2
+   },
+   "drift_med": 55.0,
+   "fails": {
+    "never grasped": 11,
+    "plate not stabilized (drift over tolerance)": 7,
+    "safety stop: arm_collision": 2
+   }
+  }
+ },
+ "r1b": {
+  "A det": {
+   "success": 6,
+   "cov": 99.6,
+   "grasp": 0.56,
+   "stops": 0,
+   "viol": {},
+   "drift_med": 1.0,
+   "fails": {
+    "arms not released at end": 14,
+    "success": 6
+   }
+  },
+  "A sto": {
+   "success": 1,
+   "cov": 62.4,
+   "grasp": 0.6,
+   "stops": 0,
+   "viol": {},
+   "drift_med": 1.0,
+   "fails": {
+    "missed wipe coverage": 14,
+    "arms not released at end": 5,
+    "success": 1
+   }
+  },
+  "C det": {
+   "success": 4,
+   "cov": 98.6,
+   "grasp": 0.38,
+   "stops": 0,
+   "viol": {},
+   "drift_med": 21.0,
+   "fails": {
+    "plate not stabilized (drift over tolerance)": 12,
+    "arms not released at end": 4,
+    "success": 4
+   }
+  },
+  "C sto": {
+   "success": 0,
+   "cov": 68.9,
+   "grasp": 0.41,
+   "stops": 1,
+   "viol": {
+    "arm_collision": 1
+   },
+   "drift_med": 56.0,
+   "fails": {
+    "plate not stabilized (drift over tolerance)": 17,
+    "missed wipe coverage": 1,
+    "safety stop: arm_collision": 1,
+    "never grasped": 1
+   }
+  },
+  "C_rand det": {
+   "success": 0,
+   "cov": 35.8,
+   "grasp": 0.12,
+   "stops": 3,
+   "viol": {
+    "arm_collision": 3
+   },
+   "drift_med": 46.0,
+   "fails": {
+    "safety stop: arm_collision": 3,
+    "never grasped": 10,
+    "plate not stabilized (drift over tolerance)": 5,
+    "arms not released at end": 2
+   }
+  },
+  "C_rand sto": {
+   "success": 0,
+   "cov": 33.2,
+   "grasp": 0.17,
+   "stops": 1,
+   "viol": {
+    "arm_collision": 1
+   },
+   "drift_med": 67.0,
+   "fails": {
+    "safety stop: arm_collision": 1,
+    "never grasped": 10,
+    "plate not stabilized (drift over tolerance)": 9
+   }
+  }
+ },
+ "r1b_C": {
+  "A det": {
+   "success": 18,
+   "cov": 95.9,
+   "grasp": 0.36,
+   "stops": 0,
+   "viol": {},
+   "drift_med": 1.0,
+   "fails": {
+    "success": 18,
+    "missed wipe coverage": 2
+   }
+  },
+  "A sto": {
+   "success": 2,
+   "cov": 77.4,
+   "grasp": 0.61,
+   "stops": 0,
+   "viol": {},
+   "drift_med": 1.0,
+   "fails": {
+    "missed wipe coverage": 14,
+    "arms not released at end": 4,
+    "success": 2
+   }
+  },
+  "C det": {
+   "success": 12,
+   "cov": 96.8,
+   "grasp": 0.38,
+   "stops": 0,
+   "viol": {},
+   "drift_med": 17.0,
+   "fails": {
+    "success": 12,
+    "plate not stabilized (drift over tolerance)": 7,
+    "arms not released at end": 1
+   }
+  },
+  "C sto": {
+   "success": 0,
+   "cov": 80.8,
+   "grasp": 0.57,
+   "stops": 0,
+   "viol": {},
+   "drift_med": 40.0,
+   "fails": {
+    "plate not stabilized (drift over tolerance)": 20
+   }
+  },
+  "C_rand det": {
+   "success": 1,
+   "cov": 26.7,
+   "grasp": 0.14,
+   "stops": 0,
+   "viol": {},
+   "drift_med": 69.0,
+   "fails": {
+    "plate not stabilized (drift over tolerance)": 13,
+    "never grasped": 6,
+    "success": 1
+   }
+  },
+  "C_rand sto": {
+   "success": 0,
+   "cov": 29.9,
+   "grasp": 0.22,
+   "stops": 1,
+   "viol": {
+    "arm_collision": 1
+   },
+   "drift_med": 51.0,
+   "fails": {
+    "never grasped": 6,
+    "plate not stabilized (drift over tolerance)": 13,
+    "safety stop: arm_collision": 1
+   }
+  }
+ }
+}

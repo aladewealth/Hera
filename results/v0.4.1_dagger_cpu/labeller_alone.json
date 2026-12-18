@@ -1,0 +1,22 @@
+{
+ "C/v02": {
+  "success": 20,
+  "sync_events": {}
+ },
+ "C/lab": {
+  "success": 20,
+  "sync_events": {
+   "raster->lift(coverage)": 20
+  }
+ },
+ "C_rand/v02": {
+  "success": 20,
+  "sync_events": {}
+ },
+ "C_rand/lab": {
+  "success": 20,
+  "sync_events": {
+   "raster->lift(coverage)": 20
+  }
+ }
+}

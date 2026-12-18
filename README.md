@@ -5,6 +5,21 @@ wipes it with a sponge, and every dirt region on the plate has a cleanliness val
 
 Research question: **how much manipulation skill can a compact policy learn on a limited training budget?**
 
+> **v0.4.1 learned-policy results on CPU (2026-12-18, 20 seeds per cell, unchanged v0.2 success metric):**
+>
+> | policy | A det | A sto | C det | C sto | C_rand det | C_rand sto |
+> |---|---|---|---|---|---|---|
+> | BC, full obs (CPU demos) | 0/20 | 5/20 | 0/20 | 1/20 | 0/20 | 1/20 |
+> | **BC, no prev-action obs (best)** | **14/20** | **5/20** | **15/20** | **3/20** | **2/20** | **1/20** |
+> | BC → DAgger r1b (synced labeller, C+C_rand) | 6/20 | 1/20 | 4/20 | 0/20 | 0/20 | 0/20 |
+> | BC → DAgger r1b, C-only data | 18/20 | 2/20 | 12/20 | 0/20 | 1/20 | 0/20 |
+>
+> DAgger did not beat BC. The state-only actor has no plate pose, while the teacher's grasp point (C_rand: ±3 cm)
+> and its drift correction depend on it, so DAgger adds labels the student can't explain. PPO was skipped (gate:
+> C_rand det ≥ 10/20). The plain v0.2 teacher was also a broken DAgger labeller (its phase never advanced when the
+> student drove); `hera/controllers/dagger_labeller.py` fixes that. See `results/v0.4.1_dagger_cpu.md` and
+> `results/v0.4.1_bc_cpu_retrain.md`. Next: give the actor plate pose / vision / history.
+>
 > **v0.4.1 (CPU only, 2026-12-17):** the v0.4 GPU BC policy scored 0/120 in the CPU env because the CPU gripper
 > fingers interpenetrated when closed (convex-hull overlap) and pushed apart; MJX has no finger-finger contact. Fixed by
 > excluding finger-finger self contact on CPU (`exclude_finger_self_contact`, default on); v0.2 scripted results are

@@ -1,0 +1,181 @@
+"""HERA v0.4.1 phase 1: CPU DAgger data collection (student rollouts labelled by the v0.2 scripted teacher).
+
+The student is the no-previous-action BC actor (obs dims 44-57 zeroed, as scripts/eval_bc_cpu.py --no-prev-action).
+For every episode the v0.2 scripted controller (hera.controllers.stabilizer.BimanualScriptedController, privileged
+plate pose) is run alongside the student: ctl.act() is called on EVERY step, so its phase machine advances on the
+real (student-driven) state, and its clean action is the label for the obs recorded before that step.
+
+Executed action per step:
+  * beta = 0   : pure student  a = tanh(mu + std * N(0,1))   (std = 0 for "det", 0.1 for "sto", as the eval)
+  * beta = 0.5 : per step, teacher label with prob 0.5, otherwise the student action above
+
+Teacher-recoverability (label filter): every --check-every steps the full env + controller is deep-copied and the
+teacher alone runs from that state to the end of the episode. A checkpoint is "recoverable" if that takeover ends
+with no safety stop, coverage >= 0.9 and a valid final state (both arms released and clear); "recoverable_strict"
+additionally needs the full v0.2 success (plate drift within tolerance for the whole episode, including the drift the
+student already caused). Labels of the steps from one checkpoint up to the next inherit its flags; the trainer
+filters or downweights the non-recoverable ones.
+
+Resumable: one .npz per episode in --out (skipped if present); each call stops after --max-wall seconds.
+
+  python scripts/dagger_cpu.py --params params.pkl --round 1 --plan C_rand:sto:0:48,C:det:0:16 --out dir
+  python scripts/dagger_cpu.py --summarize dir
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import sys
+import time
+from multiprocessing import get_context
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+CONDS = {"A": "configs/condition_A.json", "C": "configs/condition_C.json",
+         "C_rand": "configs/condition_C_randomized.json"}
+PREV_A = slice(44, 58)
+STO_STD = 0.1
+_MU = None
+
+
+def _init(params):
+    global _MU
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from eval_bc_cpu import load_actor
+    _MU, _ = load_actor(params)
+
+
+def _takeover(u, ctl):
+    """Teacher alone from a deep copy of (env, controller) to the end of the episode."""
+    u2, c2 = copy.deepcopy((u, ctl))
+    info = None
+    while True:
+        _, _, term, trunc, info = u2.step(c2.act())
+        if term or trunc:
+            break
+    return dict(ok=(not u2.violation) and info["coverage"] >= 0.9 and bool(info["final_state_ok"]),
+                strict=bool(info["is_success"]), viol=u2.violation or "")
+
+
+def run_episode(job):
+    cond, mode, beta, seed, check_every, outp = job
+    import gymnasium as gym
+    import hera  # noqa: F401
+    from hera.controllers.dagger_labeller import DAggerLabeller
+    env = gym.make(hera.ENV_ID, config=str(ROOT / CONDS[cond]))
+    u = env.unwrapped
+    obs, info = env.reset(seed=seed)
+    ctl = DAggerLabeller(env)
+    rng = np.random.default_rng(424_242 + seed)
+    T = u.cfg.max_episode_steps
+    std = STO_STD if mode == "sto" else 0.0
+    S, L, X, SRC = [], [], [], []
+    chk_t, chk_ok, chk_strict, chk_viol = [], [], [], []
+    grasp = 0
+    t0 = time.time()
+    for t in range(T):
+        if t % check_every == 0:
+            r = _takeover(u, ctl)
+            chk_t.append(t); chk_ok.append(r["ok"]); chk_strict.append(r["strict"]); chk_viol.append(r["viol"])
+        s = np.concatenate([obs["proprioception"], obs["contact"]]).astype(np.float32)
+        a_t = np.asarray(ctl.act(), dtype=np.float64)      # label (advances the teacher's phase on the real state)
+        sn = s.copy(); sn[PREV_A] = 0.0
+        loc, _ = _MU(sn)
+        a_s = np.tanh(np.asarray(loc, np.float64) + std * rng.standard_normal(14))
+        use_teacher = beta > 0 and rng.random() < beta
+        a = np.clip(a_t, -1, 1) if use_teacher else a_s
+        S.append(s); L.append(a_t.astype(np.float32)); X.append(a.astype(np.float32)); SRC.append(use_teacher)
+        obs, rew, term, trunc, info = env.step(a)
+        grasp += bool(info["grasped"])
+        if term or trunc:
+            break
+    n = len(S)
+    idx = np.minimum(np.arange(n) // check_every, len(chk_t) - 1)
+    ok = np.asarray(chk_ok)[idx]; strict = np.asarray(chk_strict)[idx]
+    meta = dict(condition=cond, mode=mode, beta=beta, seed=seed, steps=n, success=bool(info["is_success"]),
+                coverage=float(info["coverage"]), safety_violation=u.violation or "", grasp_frac=grasp / T,
+                max_drift_mm=1000 * float(u.max_disp_pos), max_plate_deviation=float(u.max_deviation),
+                final_state_ok=bool(info["final_state_ok"]), teacher_phase_end=ctl.summary(),
+                checkpoints=dict(t=chk_t, ok=chk_ok, strict=chk_strict, viol=chk_viol),
+                labels_recoverable=int(ok.sum()), labels_strict=int(strict.sum()), wall_s=round(time.time() - t0, 1))
+    tmp = outp + ".tmp.npz"
+    np.savez_compressed(tmp, state=np.stack(S), label=np.stack(L), executed=np.stack(X),
+                        teacher_step=np.asarray(SRC), recoverable=ok, recoverable_strict=strict,
+                        cond=np.full(n, cond), meta=json.dumps(meta))
+    Path(tmp).rename(outp)
+    env.close()
+    return meta
+
+
+def summarize(d):
+    rows = [json.loads(str(np.load(f)["meta"])) for f in sorted(Path(d).glob("ep_*.npz")) if not f.name.endswith(".tmp.npz")]
+    out = dict(episodes=len(rows), labels=sum(r["steps"] for r in rows),
+               labels_recoverable=sum(r["labels_recoverable"] for r in rows),
+               labels_strict=sum(r["labels_strict"] for r in rows), groups={})
+    for r in rows:
+        k = f'{r["condition"]}:{r["mode"]}:beta{r["beta"]}'
+        g = out["groups"].setdefault(k, dict(n=0, success=0, cov=[], drift=[], viol={}, labels=0, rec=0, strict=0,
+                                             ckpt=0, ckpt_ok=0))
+        g["n"] += 1; g["success"] += r["success"]; g["cov"].append(r["coverage"]); g["drift"].append(r["max_drift_mm"])
+        g["labels"] += r["steps"]; g["rec"] += r["labels_recoverable"]; g["strict"] += r["labels_strict"]
+        g["ckpt"] += len(r["checkpoints"]["ok"]); g["ckpt_ok"] += sum(r["checkpoints"]["ok"])
+        if r["safety_violation"]:
+            g["viol"][r["safety_violation"]] = g["viol"].get(r["safety_violation"], 0) + 1
+    for g in out["groups"].values():
+        g["cov"] = round(float(np.mean(g["cov"])), 3)
+        g["drift_median_mm"] = round(float(np.median(g["drift"])), 1); del g["drift"]
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--params")
+    ap.add_argument("--round", type=int, default=1)
+    ap.add_argument("--plan", default="", help="cond:mode:beta:count,...")
+    ap.add_argument("--check-every", type=int, default=60)
+    ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--max-wall", type=float, default=95.0)
+    ap.add_argument("--out")
+    ap.add_argument("--summarize")
+    a = ap.parse_args()
+    if a.summarize:
+        s = summarize(a.summarize)
+        Path(a.summarize, "summary.json").write_text(json.dumps(s, indent=1))
+        print(json.dumps(s, indent=1))
+        return
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    jobs, i = [], 0
+    for item in a.plan.split(","):
+        cond, mode, beta, cnt = item.split(":")
+        for _ in range(int(cnt)):
+            seed = 5000 + 1000 * a.round + i            # disjoint from eval (0-19) and demo seeds (1000-1255)
+            p = out / f"ep_{seed}_{cond}_{mode}_b{beta}.npz"
+            if not p.exists():
+                jobs.append((cond, mode, float(beta), seed, a.check_every, str(p)))
+            i += 1
+    print(f"{len(jobs)} episodes to do", flush=True)
+    if not jobs:
+        return
+    t0 = time.time()
+    ctx = get_context("spawn")
+    with ctx.Pool(a.workers, initializer=_init, initargs=(a.params,)) as pool:
+        it = pool.imap_unordered(run_episode, jobs)
+        done = 0
+        for m in it:
+            done += 1
+            print(json.dumps({k: m[k] for k in ("condition", "mode", "beta", "seed", "success", "coverage",
+                                                "safety_violation", "labels_recoverable", "steps", "wall_s")}),
+                  flush=True)
+            if time.time() - t0 > a.max_wall:
+                pool.terminate()
+                break
+    print(f"done {done} in {time.time() - t0:.0f}s", flush=True)
+
+
+if __name__ == "__main__":
+    main()

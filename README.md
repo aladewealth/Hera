@@ -17,12 +17,22 @@ Research question: **how much manipulation skill can a compact policy learn on a
 > | v0.4.2 BC + overhead depth camera (64x64, residual on bc_noprev) | 12/20 | 5/20 | 6/20 | 0/20 | 2/20 | 1/20 |
 > | v0.4.2 BC+pose → DAgger r1 (synced labeller) | 8/20 | 3/20 | 10/20 | 1/20 | 0/20 | 0/20 |
 > | v0.4.2 BC+pose → DAgger r1, release-sync fix | 17/20 | 5/20 | 8/20 | 2/20 | 3/20 | 0/20 |
+> | v0.4.2 BC+pose → PPO on MJX (Kaggle T4, 1h38m), final it 974 | 0/20 | 0/20 | 0/20 | 0/20 | 0/20 | 0/20 |
+> | v0.4.2 BC+pose → PPO, checkpoint it70 (10 actor iters, post-hoc pick) | 20/20 | 10/20 | 13/20 | 1/20 | 14/20 | 1/20 |
 >
 > **v0.4.2:** with a perception-like plate estimate (`plate_pose_obs`, default off: 5 mm / 2° noise every step plus a
 > 3 mm per-episode bias), plain BC reaches C_rand det 10/20 (12/20 on fresh seeds 20-39): C_rand grasp failures and
 > collisions are gone, and what remains is plate drift. DAgger still trails BC. A second labeller bug (it never released after a
 > student-driven wipe) is fixed (`sync_release`), but the labeller's coverage-based stop is unobservable to the student.
 > CPU only (MJX env has no plate-pose obs yet). See `results/v0.4.2_plate_pose.md`.
+>
+> **v0.4.2 PPO from bc_pose (MJX, CPU-rechecked):** the plate-pose obs is ported to MJX (exact, CPU/MJX parity 6/6), and
+> an mjx 4.1.0 plane-cylinder contact bug that launched the plate on ~1/3 of C_rand resets is fixed. Constrained PPO
+> (std 0.1-0.2, KL floor 0.3, collision penalty, critic warm-up, stillness reward) **did not beat bc_pose**: the final
+> policy learned to never grasp or wipe (reward hack through the hold-gated stillness and safety penalties), 0/20 on CPU
+> everywhere. The early it70 checkpoint ties or trails on C and is +4 on C_rand det (39/60 vs 31/60 over seeds 0-59,
+> p = 0.057), so the gate is not met. bc_pose stays best. bc_pose itself is 0/32 in MJX (sponge contact and cleaning
+> differ). See `results/v0.4.2_ppo_pose.md`.
 >
 > **v0.4.2 camera variant:** an overhead depth image (`overhead_depth`, default off) from the existing `hera_top`
 > camera, as a 64x64 height map ray-cast with `mj_multiRay` (~23 ms per frame, refreshed every 4 steps; software-GL

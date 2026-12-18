@@ -1,0 +1,316 @@
+{
+ "bc_pose": {
+  "A det 0-19": {
+   "n": 20,
+   "success": 20,
+   "coverage": 0.9779761904761906,
+   "grasp": 0.3430833333333333,
+   "safety_stops": 0,
+   "drift_mm_median": 0.7260885455707614,
+   "failures": {}
+  },
+  "A sto 0-19": {
+   "n": 20,
+   "success": 11,
+   "coverage": 0.8892857142857142,
+   "grasp": 0.39408333333333334,
+   "safety_stops": 0,
+   "drift_mm_median": 1.269637321105337,
+   "failures": {
+    "missed wipe coverage": 8,
+    "arms not released at end": 1
+   }
+  },
+  "C det 0-19": {
+   "n": 20,
+   "success": 13,
+   "coverage": 0.9946428571428572,
+   "grasp": 0.36,
+   "safety_stops": 0,
+   "drift_mm_median": 17.93949904972943,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 7
+   }
+  },
+  "C sto 0-19": {
+   "n": 20,
+   "success": 2,
+   "coverage": 0.8065476190476192,
+   "grasp": 0.33408333333333334,
+   "safety_stops": 0,
+   "drift_mm_median": 29.517117786684494,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 17,
+    "never grasped": 1
+   }
+  },
+  "C_rand det 0-19": {
+   "n": 20,
+   "success": 10,
+   "coverage": 0.8761859997808115,
+   "grasp": 0.37925,
+   "safety_stops": 0,
+   "drift_mm_median": 19.638039722817915,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 10
+   }
+  },
+  "C_rand sto 0-19": {
+   "n": 20,
+   "success": 1,
+   "coverage": 0.7536775025825816,
+   "grasp": 0.352,
+   "safety_stops": 1,
+   "drift_mm_median": 33.869924812713165,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 17,
+    "never grasped": 1,
+    "safety stop: arm_collision": 1
+   }
+  },
+  "C_rand det 20-39": {
+   "n": 20,
+   "success": 12,
+   "coverage": 0.9258818496331381,
+   "grasp": 0.3604166666666667,
+   "safety_stops": 0,
+   "drift_mm_median": 14.982223554119653,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 6,
+    "missed wipe coverage": 2
+   }
+  },
+  "C det 40-59": {
+   "n": 20,
+   "success": 10,
+   "coverage": 0.9982142857142857,
+   "grasp": 0.35958333333333337,
+   "safety_stops": 0,
+   "drift_mm_median": 19.989760669971986,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 10
+   }
+  },
+  "C_rand det 40-59": {
+   "n": 20,
+   "success": 9,
+   "coverage": 0.9294843190183627,
+   "grasp": 0.3888333333333333,
+   "safety_stops": 0,
+   "drift_mm_median": 18.922492957246867,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 9,
+    "missed wipe coverage": 2
+   }
+  }
+ },
+ "ppo_it70": {
+  "A det 0-19": {
+   "n": 20,
+   "success": 20,
+   "coverage": 0.9702380952380952,
+   "grasp": 0.3301666666666666,
+   "safety_stops": 0,
+   "drift_mm_median": 0.6630037278085124,
+   "failures": {}
+  },
+  "A sto 0-19": {
+   "n": 20,
+   "success": 10,
+   "coverage": 0.8333333333333334,
+   "grasp": 0.4013333333333334,
+   "safety_stops": 0,
+   "drift_mm_median": 1.0963963582845087,
+   "failures": {
+    "missed wipe coverage": 8,
+    "arms not released at end": 2
+   }
+  },
+  "C det 0-19": {
+   "n": 20,
+   "success": 13,
+   "coverage": 0.9863095238095239,
+   "grasp": 0.34,
+   "safety_stops": 0,
+   "drift_mm_median": 17.65800876538068,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 7
+   }
+  },
+  "C sto 0-19": {
+   "n": 20,
+   "success": 1,
+   "coverage": 0.7720238095238096,
+   "grasp": 0.30983333333333335,
+   "safety_stops": 0,
+   "drift_mm_median": 28.181456191429383,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 17,
+    "never grasped": 1,
+    "missed wipe coverage": 1
+   }
+  },
+  "C_rand det 0-19": {
+   "n": 20,
+   "success": 14,
+   "coverage": 0.8799649869262838,
+   "grasp": 0.31308333333333327,
+   "safety_stops": 0,
+   "drift_mm_median": 13.909899041421149,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 5,
+    "never grasped": 1
+   }
+  },
+  "C_rand sto 0-19": {
+   "n": 20,
+   "success": 1,
+   "coverage": 0.706768423178363,
+   "grasp": 0.36741666666666667,
+   "safety_stops": 0,
+   "drift_mm_median": 31.859731224791968,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 16,
+    "missed wipe coverage": 2,
+    "never grasped": 1
+   }
+  },
+  "C_rand det 20-39": {
+   "n": 20,
+   "success": 14,
+   "coverage": 0.9215966178871715,
+   "grasp": 0.3390000000000001,
+   "safety_stops": 0,
+   "drift_mm_median": 13.530273043906224,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 4,
+    "missed wipe coverage": 2
+   }
+  },
+  "C det 40-59": {
+   "n": 20,
+   "success": 7,
+   "coverage": 0.975,
+   "grasp": 0.3374166666666666,
+   "safety_stops": 0,
+   "drift_mm_median": 21.126944342541307,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 13
+   }
+  },
+  "C_rand det 40-59": {
+   "n": 20,
+   "success": 11,
+   "coverage": 0.927989067554941,
+   "grasp": 0.37425,
+   "safety_stops": 0,
+   "drift_mm_median": 16.162415480794813,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 8,
+    "missed wipe coverage": 1
+   }
+  }
+ },
+ "ppo_final": {
+  "A det 0-19": {
+   "n": 20,
+   "success": 0,
+   "coverage": 0.0,
+   "grasp": 0.0,
+   "safety_stops": 0,
+   "drift_mm_median": 0.011667933237513927,
+   "failures": {
+    "missed wipe coverage": 20
+   }
+  },
+  "A sto 0-19": {
+   "n": 20,
+   "success": 0,
+   "coverage": 0.10535714285714286,
+   "grasp": 0.0,
+   "safety_stops": 0,
+   "drift_mm_median": 0.1133553489366375,
+   "failures": {
+    "missed wipe coverage": 20
+   }
+  },
+  "C det 0-19": {
+   "n": 20,
+   "success": 0,
+   "coverage": 0.0,
+   "grasp": 0.0,
+   "safety_stops": 0,
+   "drift_mm_median": 0.025409895883206676,
+   "failures": {
+    "never grasped": 20
+   }
+  },
+  "C sto 0-19": {
+   "n": 20,
+   "success": 0,
+   "coverage": 0.004166666666666667,
+   "grasp": 0.0,
+   "safety_stops": 0,
+   "drift_mm_median": 3.868887299154837,
+   "failures": {
+    "never grasped": 20
+   }
+  },
+  "C_rand det 0-19": {
+   "n": 20,
+   "success": 0,
+   "coverage": 0.10630498516561526,
+   "grasp": 0.0,
+   "safety_stops": 0,
+   "drift_mm_median": 0.10969705409250152,
+   "failures": {
+    "never grasped": 20
+   }
+  },
+  "C_rand sto 0-19": {
+   "n": 20,
+   "success": 0,
+   "coverage": 0.2002993942694359,
+   "grasp": 0.01125,
+   "safety_stops": 0,
+   "drift_mm_median": 26.3617319928402,
+   "failures": {
+    "never grasped": 18,
+    "plate not stabilized (drift over tolerance)": 2
+   }
+  },
+  "C_rand det 20-39": {
+   "n": 20,
+   "success": 0,
+   "coverage": 0.09927095347432806,
+   "grasp": 0.0,
+   "safety_stops": 0,
+   "drift_mm_median": 0.010342800939990663,
+   "failures": {
+    "never grasped": 20
+   }
+  },
+  "C det 40-59": {
+   "n": 20,
+   "success": 0,
+   "coverage": 0.0,
+   "grasp": 0.0,
+   "safety_stops": 0,
+   "drift_mm_median": 0.11825276674120334,
+   "failures": {
+    "never grasped": 20
+   }
+  },
+  "C_rand det 40-59": {
+   "n": 20,
+   "success": 0,
+   "coverage": 0.1083200590320886,
+   "grasp": 0.0,
+   "safety_stops": 0,
+   "drift_mm_median": 0.022987720685702834,
+   "failures": {
+    "never grasped": 20
+   }
+  }
+ }
+}

@@ -1,0 +1,6 @@
+{
+ "eval_bc_pose": 766.7,
+ "ppo": 4257.3,
+ "eval_ppo_final": 536.2,
+ "eval_ppo_best_it70": 109.1
+}

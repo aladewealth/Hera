@@ -1,0 +1,151 @@
+Failed to import mujoco_warp: No module named 'warp'
+[ppo_pose] jax 0.12.1 backend=gpu devices=[CudaDevice(id=0), CudaDevice(id=1)]
+[ppo_pose] | bc_pose / A / det | 0/32 | 0/32 | 78.6 ± 4.8 | 0 (-) | 32 | 0.8 | 0.35 | 7.39 |
+[ppo_pose] | bc_pose / A / sto | 0/32 | 0/32 | 37.0 ± 29.4 | 1 (arm_collision:1) | 7 | 1.3 | 0.19 | 3.13 |
+[ppo_pose] | bc_pose / C / det | 0/32 | 0/32 | 60.3 ± 13.7 | 0 (-) | 31 | 52.0 | 0.37 | -18.51 |
+[ppo_pose] | bc_pose / C / sto | 0/32 | 0/32 | 31.8 ± 27.0 | 5 (arm_collision:2,force_limit:2,plate_tilted:1) | 11 | 68.5 | 0.21 | -16.48 |
+[ppo_pose] | bc_pose / C_rand / det | 0/32 | 0/32 | 65.6 ± 11.3 | 1 (arm_collision:1) | 28 | 49.4 | 0.37 | -18.54 |
+[ppo_pose] | bc_pose / C_rand / sto | 0/32 | 0/32 | 41.1 ± 25.2 | 4 (arm_collision:4) | 11 | 62.0 | 0.22 | -16.35 |
+[ppo_pose] stage eval_bc_pose: 767s (total 13.5 min)
+[ppo_pose] PPO budget 70.0 min, {'num_envs': 1024, 'unroll_length': 20, 'num_minibatches': 16, 'num_updates_per_batch': 4, 'learning_rate': 5e-05, 'value_learning_rate': 0.0003, 'entropy_cost': 0.0, 'discounting': 0.99, 'gae_lambda': 0.95, 'clipping_epsilon': 0.2, 'max_grad_norm': 1.0, 'reward_scaling': 1.0, 'critic_warmup_iters': 60, 'kl_coef': 1.0, 'kl_decay_frac': 0.5, 'kl_min': 0.3, 'iters_per_log': 10, 'eval_every_iters': 2, 'eval_every_minutes': 6.0, 'num_eval_envs': 64, 'episode_length': 600, 'seed': 0}
+[ft] it    10 | steps    204,800 |    149s | actor 0 kl_w 1.000 | train cov 0.072 succ 0.00 safety 0.70 | kl_bc -0.000 | v_loss 0.2477
+[ft] it    20 | steps    409,600 |    186s | actor 0 kl_w 1.000 | train cov 0.387 succ 0.00 safety 1.00 | kl_bc -0.000 | v_loss 0.7251
+[ft] it    30 | steps    614,400 |    224s | actor 0 kl_w 1.000 | train cov 0.323 succ 0.00 safety 0.90 | kl_bc -0.000 | v_loss 2.2218
+[ft] it    40 | steps    819,200 |    263s | actor 0 kl_w 1.000 | train cov 0.190 succ 0.00 safety 0.67 | kl_bc -0.000 | v_loss 0.4866
+[ft] it    50 | steps  1,024,000 |    301s | actor 0 kl_w 1.000 | train cov 0.397 succ 0.00 safety 0.52 | kl_bc -0.000 | v_loss 1.0784
+[ft] it    60 | steps  1,228,800 |    340s | actor 0 kl_w 1.000 | train cov 0.345 succ 0.00 safety 0.44 | kl_bc -0.000 | v_loss 1.8444
+[ft] it    70 | steps  1,433,600 |    379s | actor 1 kl_w 0.982 | train cov 0.287 succ 0.00 safety 0.49 | kl_bc 0.013 | v_loss 0.3511 || eval cov 0.747 succ 0.02 safety 0.02
+[ft] it    80 | steps  1,638,400 |    561s | actor 1 kl_w 0.887 | train cov 0.351 succ 0.00 safety 0.42 | kl_bc 0.017 | v_loss 0.3347
+[ft] it    90 | steps  1,843,200 |    599s | actor 1 kl_w 0.868 | train cov 0.285 succ 0.00 safety 0.24 | kl_bc 0.021 | v_loss 0.3203
+[ft] it   100 | steps  2,048,000 |    638s | actor 1 kl_w 0.848 | train cov 0.339 succ 0.00 safety 0.21 | kl_bc 0.017 | v_loss 0.2432
+[ft] it   110 | steps  2,252,800 |    676s | actor 1 kl_w 0.828 | train cov 0.297 succ 0.00 safety 0.22 | kl_bc 0.020 | v_loss 0.1886
+[ft] it   120 | steps  2,457,600 |    715s | actor 1 kl_w 0.808 | train cov 0.294 succ 0.00 safety 0.20 | kl_bc 0.023 | v_loss 0.3330
+[ft] it   130 | steps  2,662,400 |    754s | actor 1 kl_w 0.788 | train cov 0.257 succ 0.00 safety 0.22 | kl_bc 0.022 | v_loss 0.1143 || eval cov 0.405 succ 0.00 safety 0.00
+[ft] it   140 | steps  2,867,200 |    813s | actor 1 kl_w 0.757 | train cov 0.295 succ 0.00 safety 0.16 | kl_bc 0.021 | v_loss 0.1402
+[ft] it   150 | steps  3,072,000 |    851s | actor 1 kl_w 0.737 | train cov 0.282 succ 0.00 safety 0.11 | kl_bc 0.026 | v_loss 0.1941
+[ft] it   160 | steps  3,276,800 |    890s | actor 1 kl_w 0.717 | train cov 0.242 succ 0.00 safety 0.12 | kl_bc 0.022 | v_loss 0.0999
+[ft] it   170 | steps  3,481,600 |    929s | actor 1 kl_w 0.697 | train cov 0.286 succ 0.00 safety 0.17 | kl_bc 0.026 | v_loss 0.0860
+[ft] it   180 | steps  3,686,400 |    968s | actor 1 kl_w 0.677 | train cov 0.226 succ 0.00 safety 0.11 | kl_bc 0.029 | v_loss 0.2184
+[ft] it   190 | steps  3,891,200 |   1007s | actor 1 kl_w 0.657 | train cov 0.240 succ 0.00 safety 0.18 | kl_bc 0.024 | v_loss 0.1677
+[ft] it   200 | steps  4,096,000 |   1046s | actor 1 kl_w 0.636 | train cov 0.280 succ 0.00 safety 0.13 | kl_bc 0.025 | v_loss 0.0926
+[ft] it   210 | steps  4,300,800 |   1085s | actor 1 kl_w 0.616 | train cov 0.241 succ 0.00 safety 0.11 | kl_bc 0.030 | v_loss 0.0796
+[ft] it   220 | steps  4,505,600 |   1124s | actor 1 kl_w 0.596 | train cov 0.215 succ 0.00 safety 0.06 | kl_bc 0.027 | v_loss 0.0585 || eval cov 0.078 succ 0.00 safety 0.00
+[ft] it   230 | steps  4,710,400 |   1178s | actor 1 kl_w 0.568 | train cov 0.236 succ 0.00 safety 0.10 | kl_bc 0.030 | v_loss 0.0927
+[ft] it   240 | steps  4,915,200 |   1217s | actor 1 kl_w 0.548 | train cov 0.195 succ 0.00 safety 0.06 | kl_bc 0.033 | v_loss 0.0592
+[ft] it   250 | steps  5,120,000 |   1256s | actor 1 kl_w 0.527 | train cov 0.213 succ 0.00 safety 0.08 | kl_bc 0.034 | v_loss 0.0376
+[ft] it   260 | steps  5,324,800 |   1295s | actor 1 kl_w 0.507 | train cov 0.154 succ 0.00 safety 0.04 | kl_bc 0.033 | v_loss 0.0246
+[ft] it   270 | steps  5,529,600 |   1334s | actor 1 kl_w 0.487 | train cov 0.183 succ 0.00 safety 0.05 | kl_bc 0.039 | v_loss 0.0529
+[ft] it   280 | steps  5,734,400 |   1373s | actor 1 kl_w 0.467 | train cov 0.163 succ 0.00 safety 0.07 | kl_bc 0.035 | v_loss 0.0379
+[ft] it   290 | steps  5,939,200 |   1412s | actor 1 kl_w 0.447 | train cov 0.129 succ 0.00 safety 0.01 | kl_bc 0.039 | v_loss 0.0344
+[ft] it   300 | steps  6,144,000 |   1451s | actor 1 kl_w 0.426 | train cov 0.141 succ 0.00 safety 0.03 | kl_bc 0.044 | v_loss 0.0396
+[ft] it   310 | steps  6,348,800 |   1490s | actor 1 kl_w 0.406 | train cov 0.134 succ 0.00 safety 0.05 | kl_bc 0.042 | v_loss 0.0270 || eval cov 0.077 succ 0.00 safety 0.00
+[ft] it   320 | steps  6,553,600 |   1544s | actor 1 kl_w 0.378 | train cov 0.131 succ 0.00 safety 0.02 | kl_bc 0.045 | v_loss 0.0169
+[ft] it   330 | steps  6,758,400 |   1583s | actor 1 kl_w 0.358 | train cov 0.141 succ 0.00 safety 0.01 | kl_bc 0.049 | v_loss 0.0181
+[ft] it   340 | steps  6,963,200 |   1621s | actor 1 kl_w 0.338 | train cov 0.114 succ 0.00 safety 0.03 | kl_bc 0.051 | v_loss 0.0157
+[ft] it   350 | steps  7,168,000 |   1660s | actor 1 kl_w 0.318 | train cov 0.150 succ 0.00 safety 0.01 | kl_bc 0.053 | v_loss 0.0453
+[ft] it   360 | steps  7,372,800 |   1699s | actor 1 kl_w 0.300 | train cov 0.144 succ 0.00 safety 0.01 | kl_bc 0.061 | v_loss 0.0123
+[ft] it   370 | steps  7,577,600 |   1737s | actor 1 kl_w 0.300 | train cov 0.150 succ 0.00 safety 0.02 | kl_bc 0.060 | v_loss 0.0132
+[ft] it   380 | steps  7,782,400 |   1776s | actor 1 kl_w 0.300 | train cov 0.152 succ 0.00 safety 0.01 | kl_bc 0.056 | v_loss 0.0128
+[ft] it   390 | steps  7,987,200 |   1815s | actor 1 kl_w 0.300 | train cov 0.161 succ 0.00 safety 0.02 | kl_bc 0.067 | v_loss 0.0237
+[ft] it   400 | steps  8,192,000 |   1853s | actor 1 kl_w 0.300 | train cov 0.158 succ 0.00 safety 0.03 | kl_bc 0.061 | v_loss 0.0144 || eval cov 0.061 succ 0.00 safety 0.00
+[ft] it   410 | steps  8,396,800 |   1906s | actor 1 kl_w 0.300 | train cov 0.148 succ 0.00 safety 0.01 | kl_bc 0.061 | v_loss 0.0144
+[ft] it   420 | steps  8,601,600 |   1945s | actor 1 kl_w 0.300 | train cov 0.149 succ 0.00 safety 0.00 | kl_bc 0.069 | v_loss 0.0193
+[ft] it   430 | steps  8,806,400 |   1984s | actor 1 kl_w 0.300 | train cov 0.145 succ 0.00 safety 0.01 | kl_bc 0.061 | v_loss 0.0104
+[ft] it   440 | steps  9,011,200 |   2022s | actor 1 kl_w 0.300 | train cov 0.182 succ 0.00 safety 0.00 | kl_bc 0.063 | v_loss 0.0105
+[ft] it   450 | steps  9,216,000 |   2061s | actor 1 kl_w 0.300 | train cov 0.169 succ 0.00 safety 0.01 | kl_bc 0.070 | v_loss 0.0142
+[ft] it   460 | steps  9,420,800 |   2100s | actor 1 kl_w 0.300 | train cov 0.209 succ 0.00 safety 0.01 | kl_bc 0.061 | v_loss 0.0151
+[ft] it   470 | steps  9,625,600 |   2139s | actor 1 kl_w 0.300 | train cov 0.168 succ 0.00 safety 0.00 | kl_bc 0.058 | v_loss 0.0093
+[ft] it   480 | steps  9,830,400 |   2178s | actor 1 kl_w 0.300 | train cov 0.173 succ 0.00 safety 0.01 | kl_bc 0.069 | v_loss 0.0120
+[ft] it   490 | steps 10,035,200 |   2216s | actor 1 kl_w 0.300 | train cov 0.174 succ 0.00 safety 0.01 | kl_bc 0.063 | v_loss 0.0162 || eval cov 0.064 succ 0.00 safety 0.00
+[ft] it   500 | steps 10,240,000 |   2269s | actor 1 kl_w 0.300 | train cov 0.202 succ 0.00 safety 0.01 | kl_bc 0.062 | v_loss 0.0093
+[ft] it   510 | steps 10,444,800 |   2308s | actor 1 kl_w 0.300 | train cov 0.165 succ 0.00 safety 0.02 | kl_bc 0.069 | v_loss 0.0199
+[ft] it   520 | steps 10,649,600 |   2347s | actor 1 kl_w 0.300 | train cov 0.201 succ 0.00 safety 0.03 | kl_bc 0.063 | v_loss 0.0213
+[ft] it   530 | steps 10,854,400 |   2386s | actor 1 kl_w 0.300 | train cov 0.214 succ 0.00 safety 0.02 | kl_bc 0.058 | v_loss 0.0309
+[ft] it   540 | steps 11,059,200 |   2425s | actor 1 kl_w 0.300 | train cov 0.210 succ 0.00 safety 0.02 | kl_bc 0.072 | v_loss 0.0181
+[ft] it   550 | steps 11,264,000 |   2464s | actor 1 kl_w 0.300 | train cov 0.170 succ 0.00 safety 0.01 | kl_bc 0.062 | v_loss 0.0216
+[ft] it   560 | steps 11,468,800 |   2503s | actor 1 kl_w 0.300 | train cov 0.198 succ 0.00 safety 0.02 | kl_bc 0.059 | v_loss 0.0163
+[ft] it   570 | steps 11,673,600 |   2543s | actor 1 kl_w 0.300 | train cov 0.196 succ 0.00 safety 0.03 | kl_bc 0.072 | v_loss 0.0234
+[ft] it   580 | steps 11,878,400 |   2582s | actor 1 kl_w 0.300 | train cov 0.192 succ 0.00 safety 0.01 | kl_bc 0.064 | v_loss 0.0143 || eval cov 0.104 succ 0.00 safety 0.00
+[ft] it   590 | steps 12,083,200 |   2638s | actor 1 kl_w 0.300 | train cov 0.187 succ 0.00 safety 0.00 | kl_bc 0.061 | v_loss 0.0111
+[ft] it   600 | steps 12,288,000 |   2678s | actor 1 kl_w 0.300 | train cov 0.179 succ 0.00 safety 0.01 | kl_bc 0.069 | v_loss 0.0123
+[ft] it   610 | steps 12,492,800 |   2717s | actor 1 kl_w 0.300 | train cov 0.213 succ 0.00 safety 0.03 | kl_bc 0.066 | v_loss 0.0669
+[ft] it   620 | steps 12,697,600 |   2756s | actor 1 kl_w 0.300 | train cov 0.204 succ 0.00 safety 0.02 | kl_bc 0.058 | v_loss 0.0177
+[ft] it   630 | steps 12,902,400 |   2796s | actor 1 kl_w 0.300 | train cov 0.195 succ 0.00 safety 0.00 | kl_bc 0.075 | v_loss 0.0156
+[ft] it   640 | steps 13,107,200 |   2835s | actor 1 kl_w 0.300 | train cov 0.209 succ 0.00 safety 0.00 | kl_bc 0.066 | v_loss 0.0118
+[ft] it   650 | steps 13,312,000 |   2874s | actor 1 kl_w 0.300 | train cov 0.194 succ 0.00 safety 0.01 | kl_bc 0.065 | v_loss 0.0082
+[ft] it   660 | steps 13,516,800 |   2912s | actor 1 kl_w 0.300 | train cov 0.174 succ 0.00 safety 0.00 | kl_bc 0.074 | v_loss 0.0090
+[ft] it   670 | steps 13,721,600 |   2951s | actor 1 kl_w 0.300 | train cov 0.188 succ 0.00 safety 0.03 | kl_bc 0.063 | v_loss 0.0164 || eval cov 0.159 succ 0.00 safety 0.00
+[ft] it   680 | steps 13,926,400 |   3007s | actor 1 kl_w 0.300 | train cov 0.158 succ 0.00 safety 0.00 | kl_bc 0.065 | v_loss 0.0078
+[ft] it   690 | steps 14,131,200 |   3046s | actor 1 kl_w 0.300 | train cov 0.180 succ 0.00 safety 0.01 | kl_bc 0.073 | v_loss 0.0135
+[ft] it   700 | steps 14,336,000 |   3084s | actor 1 kl_w 0.300 | train cov 0.187 succ 0.00 safety 0.02 | kl_bc 0.068 | v_loss 0.0100
+[ft] it   710 | steps 14,540,800 |   3123s | actor 1 kl_w 0.300 | train cov 0.198 succ 0.00 safety 0.01 | kl_bc 0.066 | v_loss 0.0094
+[ft] it   720 | steps 14,745,600 |   3162s | actor 1 kl_w 0.300 | train cov 0.209 succ 0.00 safety 0.02 | kl_bc 0.075 | v_loss 0.0182
+[ft] it   730 | steps 14,950,400 |   3201s | actor 1 kl_w 0.300 | train cov 0.206 succ 0.00 safety 0.02 | kl_bc 0.069 | v_loss 0.0151
+[ft] it   740 | steps 15,155,200 |   3240s | actor 1 kl_w 0.300 | train cov 0.174 succ 0.00 safety 0.03 | kl_bc 0.072 | v_loss 0.0101
+[ft] it   750 | steps 15,360,000 |   3278s | actor 1 kl_w 0.300 | train cov 0.202 succ 0.00 safety 0.01 | kl_bc 0.077 | v_loss 0.0141
+[ft] it   760 | steps 15,564,800 |   3317s | actor 1 kl_w 0.300 | train cov 0.247 succ 0.00 safety 0.02 | kl_bc 0.067 | v_loss 0.0123 || eval cov 0.142 succ 0.00 safety 0.00
+[ft] it   770 | steps 15,769,600 |   3374s | actor 1 kl_w 0.300 | train cov 0.191 succ 0.00 safety 0.01 | kl_bc 0.067 | v_loss 0.0109
+[ft] it   780 | steps 15,974,400 |   3412s | actor 1 kl_w 0.300 | train cov 0.205 succ 0.00 safety 0.02 | kl_bc 0.070 | v_loss 0.0125
+[ft] it   790 | steps 16,179,200 |   3451s | actor 1 kl_w 0.300 | train cov 0.264 succ 0.00 safety 0.01 | kl_bc 0.068 | v_loss 0.0108
+[ft] it   800 | steps 16,384,000 |   3490s | actor 1 kl_w 0.300 | train cov 0.216 succ 0.00 safety 0.01 | kl_bc 0.066 | v_loss 0.0132
+[ft] it   810 | steps 16,588,800 |   3529s | actor 1 kl_w 0.300 | train cov 0.236 succ 0.00 safety 0.02 | kl_bc 0.074 | v_loss 0.0165
+[ft] it   820 | steps 16,793,600 |   3568s | actor 1 kl_w 0.300 | train cov 0.252 succ 0.00 safety 0.03 | kl_bc 0.064 | v_loss 0.0137
+[ft] it   830 | steps 16,998,400 |   3607s | actor 1 kl_w 0.300 | train cov 0.198 succ 0.00 safety 0.01 | kl_bc 0.067 | v_loss 0.0087
+[ft] it   840 | steps 17,203,200 |   3646s | actor 1 kl_w 0.300 | train cov 0.205 succ 0.00 safety 0.03 | kl_bc 0.077 | v_loss 0.0141
+[ft] it   850 | steps 17,408,000 |   3685s | actor 1 kl_w 0.300 | train cov 0.225 succ 0.00 safety 0.00 | kl_bc 0.069 | v_loss 0.0093 || eval cov 0.145 succ 0.00 safety 0.00
+[ft] it   860 | steps 17,612,800 |   3742s | actor 1 kl_w 0.300 | train cov 0.206 succ 0.00 safety 0.02 | kl_bc 0.074 | v_loss 0.0112
+[ft] it   870 | steps 17,817,600 |   3780s | actor 1 kl_w 0.300 | train cov 0.229 succ 0.00 safety 0.01 | kl_bc 0.075 | v_loss 0.0096
+[ft] it   880 | steps 18,022,400 |   3819s | actor 1 kl_w 0.300 | train cov 0.227 succ 0.00 safety 0.00 | kl_bc 0.073 | v_loss 0.0103
+[ft] it   890 | steps 18,227,200 |   3858s | actor 1 kl_w 0.300 | train cov 0.194 succ 0.00 safety 0.01 | kl_bc 0.066 | v_loss 0.0101
+[ft] it   900 | steps 18,432,000 |   3897s | actor 1 kl_w 0.300 | train cov 0.233 succ 0.00 safety 0.02 | kl_bc 0.073 | v_loss 0.0170
+[ft] it   910 | steps 18,636,800 |   3936s | actor 1 kl_w 0.300 | train cov 0.230 succ 0.00 safety 0.03 | kl_bc 0.070 | v_loss 0.0197
+[ft] it   920 | steps 18,841,600 |   3975s | actor 1 kl_w 0.300 | train cov 0.221 succ 0.00 safety 0.01 | kl_bc 0.068 | v_loss 0.0115
+[ft] it   930 | steps 19,046,400 |   4014s | actor 1 kl_w 0.300 | train cov 0.249 succ 0.00 safety 0.01 | kl_bc 0.075 | v_loss 0.0125
+[ft] it   940 | steps 19,251,200 |   4052s | actor 1 kl_w 0.300 | train cov 0.227 succ 0.00 safety 0.02 | kl_bc 0.075 | v_loss 0.0103 || eval cov 0.149 succ 0.00 safety 0.00
+[ft] it   950 | steps 19,456,000 |   4109s | actor 1 kl_w 0.300 | train cov 0.250 succ 0.00 safety 0.01 | kl_bc 0.069 | v_loss 0.0142
+[ft] it   960 | steps 19,660,800 |   4148s | actor 1 kl_w 0.300 | train cov 0.260 succ 0.00 safety 0.03 | kl_bc 0.070 | v_loss 0.0429
+[ft] it   970 | steps 19,865,600 |   4187s | actor 1 kl_w 0.300 | train cov 0.237 succ 0.00 safety 0.00 | kl_bc 0.070 | v_loss 0.0149
+[ft] it   974 | steps 19,947,520 |   4202s | actor 1 kl_w 0.300 | train cov 0.181 succ 0.00 safety 0.01 | kl_bc 0.066 | v_loss 0.0176 || eval cov 0.130 succ 0.00 safety 0.00
+[ft] time budget reached at iter 974
+[ppo_pose] stage ppo: 4257s (total 84.4 min)
+[ppo_pose] | ppo_final / A / det | 0/32 | 0/32 | 3.9 ± 4.6 | 0 (-) | 0 | 0.0 | 0.00 | -0.06 |
+[ppo_pose] | ppo_final / A / sto | 0/32 | 0/32 | 22.4 ± 13.8 | 0 (-) | 0 | 0.4 | 0.01 | 1.71 |
+[ppo_pose] | ppo_final / C / det | 0/32 | 0/32 | 4.5 ± 3.4 | 0 (-) | 0 | 0.3 | 0.00 | -0.31 |
+[ppo_pose] | ppo_final / C / sto | 0/32 | 0/32 | 18.9 ± 11.8 | 0 (-) | 1 | 15.0 | 0.01 | -8.92 |
+[ppo_pose] | ppo_final / C_rand / det | 0/32 | 0/32 | 25.3 ± 8.2 | 0 (-) | 0 | 1.8 | 0.00 | -0.19 |
+[ppo_pose] | ppo_final / C_rand / sto | 0/32 | 0/32 | 35.1 ± 12.4 | 0 (-) | 1 | 18.3 | 0.01 | -7.79 |
+[ppo_pose] stage eval_ppo_final: 536s (total 93.4 min)
+[ppo_pose] | ppo_best_it70 / A / det | 3/32 | 3/32 | 81.9 ± 8.8 | 0 (-) | 26 | 0.9 | 0.44 | 7.71 |
+[ppo_pose] | ppo_best_it70 / A / sto | 0/32 | 0/32 | 30.7 ± 34.3 | 0 (-) | 9 | 1.4 | 0.26 | 2.51 |
+[ppo_pose] | ppo_best_it70 / C / det | 0/32 | 0/32 | 80.5 ± 5.7 | 3 (arm_collision:2,force_limit:1) | 29 | 32.7 | 0.33 | -12.49 |
+[ppo_pose] | ppo_best_it70 / C / sto | 0/32 | 0/32 | 28.9 ± 28.7 | 2 (arm_collision:2) | 14 | 53.9 | 0.27 | -16.79 |
+[ppo_pose] | ppo_best_it70 / C_rand / det | 0/32 | 0/32 | 71.4 ± 20.1 | 2 (arm_collision:1,plate_tilted:1) | 25 | 32.7 | 0.37 | -13.23 |
+[ppo_pose] | ppo_best_it70 / C_rand / sto | 0/32 | 0/32 | 38.9 ± 28.1 | 3 (arm_collision:3) | 13 | 46.7 | 0.27 | -15.86 |
+[ppo_pose] stage eval_ppo_best_it70: 109s (total 95.2 min)
+HERA v0.4.2 PPO from bc_pose (MJX, 32 episodes per cell, same reset states per policy; v0.2 success metric). MJX only: re-check on CPU before claiming.
+
+| policy / condition / mode | success (v0.2) | success any step | coverage % | safety terms | final state ok | max drift mm | grasp frac | v0.2 return |
+|---|---|---|---|---|---|---|---|---|
+| bc_pose / A / det | 0/32 | 0/32 | 78.6 ± 4.8 | 0 (-) | 32 | 0.8 | 0.35 | 7.39 |
+| bc_pose / A / sto | 0/32 | 0/32 | 37.0 ± 29.4 | 1 (arm_collision:1) | 7 | 1.3 | 0.19 | 3.13 |
+| bc_pose / C / det | 0/32 | 0/32 | 60.3 ± 13.7 | 0 (-) | 31 | 52.0 | 0.37 | -18.51 |
+| bc_pose / C / sto | 0/32 | 0/32 | 31.8 ± 27.0 | 5 (arm_collision:2,force_limit:2,plate_tilted:1) | 11 | 68.5 | 0.21 | -16.48 |
+| bc_pose / C_rand / det | 0/32 | 0/32 | 65.6 ± 11.3 | 1 (arm_collision:1) | 28 | 49.4 | 0.37 | -18.54 |
+| bc_pose / C_rand / sto | 0/32 | 0/32 | 41.1 ± 25.2 | 4 (arm_collision:4) | 11 | 62.0 | 0.22 | -16.35 |
+| ppo_final / A / det | 0/32 | 0/32 | 3.9 ± 4.6 | 0 (-) | 0 | 0.0 | 0.00 | -0.06 |
+| ppo_final / A / sto | 0/32 | 0/32 | 22.4 ± 13.8 | 0 (-) | 0 | 0.4 | 0.01 | 1.71 |
+| ppo_final / C / det | 0/32 | 0/32 | 4.5 ± 3.4 | 0 (-) | 0 | 0.3 | 0.00 | -0.31 |
+| ppo_final / C / sto | 0/32 | 0/32 | 18.9 ± 11.8 | 0 (-) | 1 | 15.0 | 0.01 | -8.92 |
+| ppo_final / C_rand / det | 0/32 | 0/32 | 25.3 ± 8.2 | 0 (-) | 0 | 1.8 | 0.00 | -0.19 |
+| ppo_final / C_rand / sto | 0/32 | 0/32 | 35.1 ± 12.4 | 0 (-) | 1 | 18.3 | 0.01 | -7.79 |
+| ppo_best_it70 / A / det | 3/32 | 3/32 | 81.9 ± 8.8 | 0 (-) | 26 | 0.9 | 0.44 | 7.71 |
+| ppo_best_it70 / A / sto | 0/32 | 0/32 | 30.7 ± 34.3 | 0 (-) | 9 | 1.4 | 0.26 | 2.51 |
+| ppo_best_it70 / C / det | 0/32 | 0/32 | 80.5 ± 5.7 | 3 (arm_collision:2,force_limit:1) | 29 | 32.7 | 0.33 | -12.49 |
+| ppo_best_it70 / C / sto | 0/32 | 0/32 | 28.9 ± 28.7 | 2 (arm_collision:2) | 14 | 53.9 | 0.27 | -16.79 |
+| ppo_best_it70 / C_rand / det | 0/32 | 0/32 | 71.4 ± 20.1 | 2 (arm_collision:1,plate_tilted:1) | 25 | 32.7 | 0.37 | -13.23 |
+| ppo_best_it70 / C_rand / sto | 0/32 | 0/32 | 38.9 ± 28.1 | 3 (arm_collision:3) | 13 | 46.7 | 0.27 | -15.86 |
+
+best in-training checkpoint: {'iter': 70, 'success': 0.015625, 'safety': 0.015625, 'coverage': 0.7467921783681959, 'kl_bc': 0.012668699026107788}
+
+Stage wall times (s): {"eval_bc_pose": 766.7, "ppo": 4257.3, "eval_ppo_final": 536.2, "eval_ppo_best_it70": 109.1}
+[ppo_pose] done in 95.2 min -> /kaggle/working/hera_v042_ppo

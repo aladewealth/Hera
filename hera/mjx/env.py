@@ -30,6 +30,7 @@ from jax.scipy.spatial.transform import Rotation
 from mujoco import mjx
 
 from hera.config import HERAConfig
+from hera.mjx import compat  # noqa: F401  (v0.4.2 plane-cylinder contact fix, applied on import)
 from hera.mjx.model import build_mjx_model
 
 GRIP_CLOSED, GRIP_OPEN = 0.002, 0.037
@@ -45,6 +46,11 @@ class Shaping:
     w_contact: float = 0.01      # per step with sponge force inside the cleaning window, while coverage < success
     w_clear: float = 5.0         # potential once coverage >= success: -(tool height shortfall) - 0.05*grasped
     w_success: float = 0.05      # per step while the full v0.2 success condition holds
+    # v0.4.2 PPO-from-bc_pose terms (default 0, so every earlier run is unchanged)
+    w_still_v: float = 0.0       # per step during the hold: -w * tanh(|plate v_xy| / 2 cm/s)
+    w_still_w: float = 0.0       # per step during the hold: -w * tanh(|plate yaw rate| / 0.2 rad/s)
+    w_still_d: float = 0.0       # per step during the hold: -w * (xy displacement from start / stability_pos_tol)^2
+    w_arm_collision: float = 0.0  # extra one-off penalty when an arm_collision safety stop fires (on top of v0.2's)
 
     def as_dict(self):
         return dataclasses.asdict(self)
@@ -72,6 +78,9 @@ class HState:
     phi_clear: jax.Array
     gate_prev: jax.Array     # coverage >= success at the previous step
     interventions: jax.Array
+    pose_key: jax.Array      # (2,) uint32, v0.4.2 plate-pose obs noise stream (unused when the flag is off)
+    pose_bias: jax.Array     # (3,) per-episode xyz bias of the plate-pose estimate
+    rand_flag: jax.Array     # 1.0 if this episode's reset was randomized (C_rand), else 0.0
 
 
 def _rotvec_to_mat(w):
@@ -102,7 +111,8 @@ class HeraMJXEnv(BraxEnv):
 
     def __init__(self, config=None, shaping: Shaping | None = Shaping(), episode_length: int | None = None,
                  iterations: int = 8, ls_iterations: int = 8, max_geom_pairs: int = 8, max_contact_points: int = 24,
-                 n_substeps: int | None = None, timestep: float | None = None, **overrides):
+                 n_substeps: int | None = None, timestep: float | None = None, zero_prev_action_obs: bool = False,
+                 rand_prob: float | None = None, **overrides):
         self.cfg = cfg = HERAConfig.from_any(config, **overrides)
         if cfg.condition not in ("A", "C"):
             raise ValueError("the MJX port covers conditions A (pinned) and C (free + grip), incl. C+randomized")
@@ -116,6 +126,12 @@ class HeraMJXEnv(BraxEnv):
         self.pinned = cfg.curriculum == "plate_fixed"
         self.grip = cfg.left_role == "grip"
         self.randomized = cfg.curriculum == "plate_randomized"
+        # v0.4.2: rand_prob mixes C and C_rand in one batch (each reset is randomized with this probability);
+        # None keeps the config's own choice.
+        self.rand_prob = rand_prob
+        if rand_prob is not None and self.pinned:
+            raise ValueError("rand_prob needs a free plate (condition C config)")
+        self.zero_prev_action_obs = bool(zero_prev_action_obs)
         self.n_cells = len(self.si.cell_local_xy)
         # home pose: exactly the CPU env's IK solution (same initial state as v0.2)
         from hera.envs.plate_clean_env import HERADualArmPlateCleanEnv
@@ -134,8 +150,11 @@ class HeraMJXEnv(BraxEnv):
         self.proprio_dim = 12 + 12 + 2 + 18 + 14      # q, qd, grippers, 2 x (pos + 6D rot), prev action = 58
         self.contact_dim = 12
         self.privileged_dim = 16 + self.n_cells
-        self.state_dim = self.proprio_dim + self.contact_dim
-        self.critic_dim = self.state_dim + self.privileged_dim + 10
+        self.base_state_dim = self.proprio_dim + self.contact_dim                   # 70
+        # v0.4.2: noisy plate-pose estimate appended to the ACTOR obs only (as the CPU env's cfg.plate_pose_obs)
+        self.plate_pose_dim = (5 + (3 if cfg.plate_pose_vel else 0)) if cfg.plate_pose_obs else 0
+        self.state_dim = self.base_state_dim + self.plate_pose_dim
+        self.critic_dim = self.base_state_dim + self.privileged_dim + 10          # 117, unchanged by the flag
 
     # ------------------------------------------------------------------ brax Env interface
     @property
@@ -174,14 +193,23 @@ class HeraMJXEnv(BraxEnv):
         mass = jp.array(si.nominal_plate_mass)
         fric = jp.array(cfg.plate_table_friction)
         c = jp.zeros(self.n_cells)
-        if self.randomized:
-            pq = pq.at[:2].add(jax.random.uniform(k[0], (2,), minval=-cfg.rand_xy, maxval=cfg.rand_xy))
+        rand_flag = jp.float32(self.randomized)
+        if self.randomized or self.rand_prob is not None:
+            pq_r = pq.at[:2].add(jax.random.uniform(k[0], (2,), minval=-cfg.rand_xy, maxval=cfg.rand_xy))
             yaw = jax.random.uniform(k[1], (), minval=-cfg.rand_yaw, maxval=cfg.rand_yaw)
-            pq = pq.at[3:].set(jp.array([jp.cos(yaw / 2), 0.0, 0.0, jp.sin(yaw / 2)]))
-            mass = jax.random.uniform(k[2], (), minval=cfg.rand_mass[0], maxval=cfg.rand_mass[1])
-            fric = jax.random.uniform(k[3], (), minval=cfg.rand_table_friction[0], maxval=cfg.rand_table_friction[1])
-            c = jax.random.uniform(k[4], (self.n_cells,), minval=cfg.rand_initial_dirt[0],
-                                   maxval=cfg.rand_initial_dirt[1])
+            pq_r = pq_r.at[3:].set(jp.array([jp.cos(yaw / 2), 0.0, 0.0, jp.sin(yaw / 2)]))
+            mass_r = jax.random.uniform(k[2], (), minval=cfg.rand_mass[0], maxval=cfg.rand_mass[1])
+            fric_r = jax.random.uniform(k[3], (), minval=cfg.rand_table_friction[0],
+                                        maxval=cfg.rand_table_friction[1])
+            c_r = jax.random.uniform(k[4], (self.n_cells,), minval=cfg.rand_initial_dirt[0],
+                                     maxval=cfg.rand_initial_dirt[1])
+            if self.rand_prob is not None:
+                flag = jax.random.uniform(jax.random.fold_in(rng, 104729)) < self.rand_prob
+                rand_flag = flag.astype(jp.float32)
+            else:
+                flag = jp.bool_(True)
+            pq, c = jp.where(flag, pq_r, pq), jp.where(flag, c_r, c)
+            mass, fric = jp.where(flag, mass_r, mass), jp.where(flag, fric_r, fric)
         q0 = jp.array(self.home_q)
         if cfg.reset_noise:
             q0 = q0 + jax.random.uniform(k[5], q0.shape, minval=-cfg.reset_noise_joint, maxval=cfg.reset_noise_joint)
@@ -191,14 +219,19 @@ class HeraMJXEnv(BraxEnv):
                 dyaw = jax.random.uniform(k[7], (), minval=-cfg.reset_noise_plate_yaw, maxval=cfg.reset_noise_plate_yaw)
                 qz = jp.array([jp.cos(dyaw / 2), 0.0, 0.0, jp.sin(dyaw / 2)])
                 pq = pq.at[3:].set(_quat_mul(qz, pq[3:]))
-        return self.reset_from(pq, q0, c, mass, fric)
+        # plate-pose noise stream from its own fold of rng: the draws above are identical with the flag on/off
+        return self.reset_from(pq, q0, c, mass, fric, pose_key=jax.random.fold_in(rng, 7919), rand_flag=rand_flag)
 
-    def reset_from(self, plate_qpos, arm_q, c, mass=None, fric=None):
-        """Reset to a given plate pose, arm joints (2, 6) and cleanliness (used by reset and the parity test)."""
+    def reset_from(self, plate_qpos, arm_q, c, mass=None, fric=None, pose_key=None, rand_flag=None):
+        """Reset to a given plate pose, arm joints (2, 6) and cleanliness (used by reset and the parity test).
+        pose_key: PRNG key of the plate-pose obs noise (per-episode bias + per-step noise); default PRNGKey(0)."""
         from brax.envs.base import State
         cfg, si = self.cfg, self.si
         mass = jp.asarray(si.nominal_plate_mass if mass is None else mass, dtype=float)
         fric = jp.asarray(cfg.plate_table_friction if fric is None else fric, dtype=float)
+        pose_key = jax.random.PRNGKey(0) if pose_key is None else pose_key
+        pose_bias = cfg.plate_pose_bias_pos * jax.random.normal(jax.random.fold_in(pose_key, 0), (3,))
+        rand_flag = jp.float32(self.randomized) if rand_flag is None else jp.asarray(rand_flag, jp.float32)
         d = mjx.make_data(self.mjx_model)
         qpos = d.qpos.at[si.plate_qpos:si.plate_qpos + 7].set(plate_qpos)
         ctrl = d.ctrl
@@ -215,7 +248,8 @@ class HeraMJXEnv(BraxEnv):
                      max_dev=jp.zeros((), jp.float32), max_disp_pos=jp.zeros((), jp.float32), max_disp_yaw=jp.zeros((), jp.float32),
                      violated=jp.zeros((), bool), success_any=jp.zeros((), bool), plate_mass=mass, plate_fric=fric,
                      phi_reach=jp.zeros((), jp.float32), phi_clear=jp.zeros((), jp.float32), gate_prev=jp.zeros((), bool),
-                     interventions=jp.array(0, jp.int32))
+                     interventions=jp.array(0, jp.int32), pose_key=pose_key, pose_bias=pose_bias,
+                     rand_flag=rand_flag)
         m = self._model(hs0)
         d = mjx.forward(m, d)
         ee_p, ee_R = self._ee(d)
@@ -303,6 +337,8 @@ class HeraMJXEnv(BraxEnv):
         # shaping (training only)
         sh = self.shaping
         gate = cov >= cfg.success_coverage
+        pv = d.qvel[si.plate_qvel:si.plate_qvel + 6]
+        hold = ((feats["grasped"] | feats["sponge_contact"]) & (not self.pinned)).astype(jp.float32)
         phi_r = self._phi_reach(hs2)
         phi_c = self._phi_clear(hs2, feats)
         if sh is not None:
@@ -311,9 +347,14 @@ class HeraMJXEnv(BraxEnv):
             s_contact = sh.w_contact * (feats["sponge_in_window"] & ~gate)
             s_clear = sh.w_clear * (phi_c - hs.phi_clear) * (gate & hs.gate_prev)
             s_success = sh.w_success * success
+            s_still = -hold * (sh.w_still_v * jp.tanh(jp.linalg.norm(pv[:2]) / 0.02)
+                               + sh.w_still_w * jp.tanh(jp.abs((Rp @ pv[3:])[2]) / 0.2)
+                               + sh.w_still_d * (dpos / cfg.stability_pos_tol) ** 2)
+            s_col = -sh.w_arm_collision * (violation & (vcode == 2))
         else:
-            s_reach = s_grasp = s_contact = s_clear = s_success = jp.zeros((), jp.float32)
-        reward = r_clean + r_stab + r_energy + r_safety + s_reach + s_grasp + s_contact + s_clear + s_success
+            s_reach = s_grasp = s_contact = s_clear = s_success = s_still = s_col = jp.zeros((), jp.float32)
+        reward = (r_clean + r_stab + r_energy + r_safety + s_reach + s_grasp + s_contact + s_clear + s_success
+                  + s_still + s_col)
         hs2 = hs2.replace(phi_reach=phi_r, phi_clear=phi_c, gate_prev=gate, success_any=hs.success_any | success)
         terminated = violation | (success & cfg.terminate_on_success)
         last = terminated | (steps >= self.episode_length)
@@ -331,7 +372,8 @@ class HeraMJXEnv(BraxEnv):
             "violation_code": vcode.astype(float) * violation,
             "r_clean": r_clean, "r_stability": r_stab, "r_energy": r_energy, "r_safety": r_safety,
             "s_reach": s_reach, "s_grasp": s_grasp, "s_contact": s_contact, "s_clear": s_clear,
-            "s_success": s_success,
+            "s_success": s_success, "s_still": s_still, "s_collision": s_col,
+            "hold_frac": hold / self.episode_length,
         }
         one = jp.ones((), jp.float32)                    # strips JAX weak types (scan carries must match reset)
         metrics = {k: v * one for k, v in metrics.items()}
@@ -344,7 +386,7 @@ class HeraMJXEnv(BraxEnv):
         return ("coverage_final", "success_final", "success_first", "safety_term", "plate_drift_mm",
                 "plate_yaw_deg", "grasp_frac", "sponge_contact_frac", "final_state_ok", "violation_code",
                 "r_clean", "r_stability", "r_energy", "r_safety", "s_reach", "s_grasp", "s_contact", "s_clear",
-                "s_success")
+                "s_success", "s_still", "s_collision", "hold_frac")
 
     VIOLATIONS = ("", "sim_unstable", "arm_collision", "force_limit", "joint_limit", "plate_dropped", "plate_tilted")
 
@@ -515,6 +557,11 @@ class HeraMJXEnv(BraxEnv):
             jp.stack([(feats["sponge_n"] > 0).astype(float), jp.tanh(feats["sponge_fn"] / 20.0)]),
             jp.tanh(feats["sponge_fw"] / 20.0), jp.tanh(feats["sponge_n"] / 4.0)[None]])
         state = jp.concatenate([proprio, contact])
+        actor = state
+        if self.zero_prev_action_obs:                   # v0.4.1 copycat fix (bc_noprev / bc_pose were trained so)
+            actor = actor.at[44:58].set(0.0)
+        if self.plate_pose_dim:
+            actor = jp.concatenate([actor, self._plate_pose_estimate(hs)])
         pq = d.qpos[si.plate_qpos:si.plate_qpos + 7]
         pv = d.qvel[si.plate_qvel:si.plate_qvel + 6]
         priv = jp.concatenate([pq[:3] - jp.array(si.nominal_plate_qpos[:3]), pq[3:], pv,
@@ -523,8 +570,38 @@ class HeraMJXEnv(BraxEnv):
         extras = jp.stack([feats["grasped"].astype(float), jp.tanh(feats["finger_f"][0] / 20.0),
                            jp.tanh(feats["finger_f"][1] / 20.0), cov, hs.steps / self.episode_length,
                            hs.plate_mass / 0.4, hs.plate_fric / 0.25, float(self.pinned), hs.max_dev,
-                           float(self.randomized)])
-        return {"state": state, "privileged_state": jp.concatenate([state, priv, extras])}
+                           hs.rand_flag])
+        return {"state": actor, "privileged_state": jp.concatenate([state, priv, extras])}
+
+    def plate_pose_true(self, hs):
+        """Noise-free (x, y, z, yaw, vx, vy, yaw_rate) of the plate (as the CPU env's plate_pose_true)."""
+        si, d = self.si, hs.data
+        pv = d.qvel[si.plate_qvel:si.plate_qvel + 6]
+        Rp = d.xmat[si.plate_body]
+        p = d.xpos[si.plate_body]
+        return jp.concatenate([p, _yaw(Rp)[None], pv[:2], (Rp @ pv[3:])[2:3]])
+
+    def _plate_pose_estimate(self, hs):
+        """v0.4.2 perception-like plate estimate, same features/noise model as the CPU env: true pose + per-episode
+        xyz bias (hs.pose_bias, drawn at reset) + fresh Gaussian noise each step. The per-step key folds in the step
+        count and the plate's x position bits, so episodes replayed from the same auto-reset state still get fresh
+        noise. The noise stream differs from the CPU env's numpy rng (same distribution, not the same samples)."""
+        cfg, si = self.cfg, self.si
+        tp = self.plate_pose_true(hs)
+        bits = jax.lax.bitcast_convert_type(tp[0].astype(jp.float32), jp.uint32)
+        k = jax.random.fold_in(jax.random.fold_in(hs.pose_key, hs.steps + 1), bits)
+        n = jax.random.normal(k, (7,))
+        nom = jp.array(si.nominal_plate_qpos[:3])
+        p = tp[:3] + hs.pose_bias + cfg.plate_pose_noise_pos * n[:3]
+        yaw = tp[3] + cfg.plate_pose_noise_yaw * n[3]
+        f = [(p[0] - nom[0]) / cfg.plate_pose_xy_scale, (p[1] - nom[1]) / cfg.plate_pose_xy_scale,
+             (p[2] - nom[2]) / cfg.plate_pose_z_scale, jp.sin(yaw), jp.cos(yaw)]
+        if cfg.plate_pose_vel:
+            v = tp[4:6] + cfg.plate_pose_noise_vel * n[4:6]
+            w = tp[6] + cfg.plate_pose_noise_yawrate * n[6]
+            f += [jp.tanh(v[0] / cfg.plate_pose_vel_scale), jp.tanh(v[1] / cfg.plate_pose_vel_scale),
+                  jp.tanh(w / cfg.plate_pose_yawrate_scale)]
+        return jp.clip(jp.stack(f), -1.0, 1.0)
 
 
 def jnp_abs(x):

@@ -44,6 +44,21 @@ def make_networks(env, policy_hidden, value_hidden):
     return net, ppo_networks.make_inference_fn(net)
 
 
+def clamp_std_networks(net, std_min: float, std_max: float):
+    """v0.4.2: same networks, but the policy's Gaussian std (softplus(raw) + 0.001, brax's NormalTanhDistribution) is
+    clamped to [std_min, std_max] by rewriting the raw std logits. Used for PPO fine-tuning (exploration stays low,
+    as the BC policy was trained near it); the mean head is untouched, so deterministic actions are unchanged."""
+    pn = net.policy_network
+
+    def apply(*args, **kw):
+        logits = pn.apply(*args, **kw)
+        loc, s = jp.split(logits, 2, axis=-1)
+        y = jp.clip(jax.nn.softplus(s) + 0.001, std_min, std_max) - 0.001
+        return jp.concatenate([loc, y + jp.log(-jp.expm1(-y))], axis=-1)
+
+    return net.replace(policy_network=dataclasses.replace(pn, apply=apply))
+
+
 def init_params(net, env, key):
     from brax.training.acme import running_statistics, specs
     kp, kv = jax.random.split(key)
@@ -239,6 +254,7 @@ class FTConfig:
     critic_warmup_iters: int = 30      # value-only updates first (actor frozen)
     kl_coef: float = 1.0               # initial weight of KL(pi || pi_BC)
     kl_decay_frac: float = 0.6         # fraction of the actor-update iterations over which kl_coef decays to 0
+    kl_min: float = 0.0                # v0.4.2: floor on the KL weight (the decay stops here; 0 = v0.4 behaviour)
     iters_per_log: int = 10
     eval_every_iters: int = 50         # used when eval_every_minutes <= 0
     eval_every_minutes: float = 6.0    # wall-clock eval cadence (each eval also writes a checkpoint)
@@ -353,7 +369,7 @@ def ppo_finetune(env, net, make_policy, params, fc: FTConfig, total_iters: int, 
         if time_budget_s is not None and t_actor is not None:
             actor_budget = max(1.0, time_budget_s - (t_actor - t0))
             prog = max(prog, (time.time() - t_actor) / (fc.kl_decay_frac * actor_budget))
-        kl_w = jp.float32(fc.kl_coef * max(0.0, 1.0 - prog))
+        kl_w = jp.float32(max(fc.kl_min, fc.kl_coef * max(0.0, 1.0 - prog)))
         pp, vp, p_ost, v_ost, env_state, key, m = iteration(pp, vp, p_ost, v_ost, env_state, key, actor_on, kl_w)
         acc.append(m)
         last = it == total_iters - 1

@@ -1,6 +1,7 @@
 """Generates the Kaggle GPU notebooks (pinned repo commit).
 
   python scripts/make_kaggle_notebook.py --version v04 --commit <sha>   # notebooks/hera_v04_bc_ppo.ipynb (v0.4)
+  python scripts/make_kaggle_notebook.py --version v042 --commit <sha> --total-hours 1.75   # v0.4.2 PPO from bc_pose
   python scripts/make_kaggle_notebook.py --version v03 --commit <sha>   # notebooks/hera_ppo_mjx.ipynb (v0.3)
 
 v0.4 notebook: teacher demos -> BC (+DAgger) -> eval -> PPO fine-tune (C then C_rand) -> final eval (deterministic
@@ -317,17 +318,66 @@ sh(f"ls -la {res_dir}")
             "nbformat": 4, "nbformat_minor": 5}
 
 
+def build_v042(commit: str, num_envs: int, total_hours: float, ppo_minutes: float):
+    """v0.4.2: constrained PPO fine-tune from bc_pose (plate-pose actor obs) on MJX, C + C_rand mixed
+    (scripts/train_ppo_pose.py). Same install / clone / GPU-fallback cells as v0.4."""
+    import copy
+    nb = copy.deepcopy(build_v04(commit, "", num_envs, total_hours))
+    cells = nb["cells"]
+    cells[0] = md(f"""
+# HERA v0.4.2 — constrained PPO from bc_pose (noisy plate-pose obs), on MJX
+
+`bc_pose` (BC, actor = proprio + contact with prev-action zeroed + noisy plate pose, 75 numbers) is the best CPU
+policy so far (det A 20/20, C 13/20, C_rand 10/20); every remaining failure is plate drift during the hold.
+This run fine-tunes it with PPO on a C / C_rand mix: actor initialised from bc_pose with its frozen normalizer,
+policy std clamped to [0.1, 0.2], KL(π ‖ π_bc_pose) with a floor (never 0), large arm-collision penalty (+ safety
+termination), critic warm-up with the actor frozen, and a plate-stillness reward during the hold.
+Eval: brax's Evaluator, A / C / C_rand, det + sto, bc_pose (MJX baseline) vs PPO final / best checkpoint.
+**MJX numbers only — every policy is re-checked in the CPU env before any claim.**
+
+**Settings:** Accelerator = *GPU T4 x2*, Internet = *On*. Then *Save Version → Save & Run All (Commit)*.
+Outputs: `/kaggle/working/hera_v042_ppo` (final_eval.md/json, evals.json, ft_metrics.csv, checkpoints.json,
+params_*.pkl, logs). Compute guard: {total_hours} h.
+
+Repo: https://github.com/aladewealth/Hera, pinned commit `{commit}`.
+""")
+    src = "".join(cells[1]["source"])
+    src = src.replace('FT_PHASES = ""          # PPO fine-tune phases cond:minutes (A optional, e.g. ",A:10")\n',
+                      f'PPO_MINUTES = {ppo_minutes}\n')
+    src = src.replace("TOTAL_HOURS = ", "TOTAL_HOURS = ").replace('/kaggle/working/hera_v04"', '/kaggle/working/hera_v042_ppo"')
+    cells[1] = code(src)
+    run = "".join(cells[5]["source"])
+    run = run.replace("scripts/train_bc_ppo.py", "scripts/train_ppo_pose.py")
+    run = run.replace('--ft-phases {FT_PHASES} --num-envs {NUM_ENVS} --total-hours {TOTAL_HOURS}',
+                      '--num-envs {NUM_ENVS} --total-hours {TOTAL_HOURS} --ppo-minutes {PPO_MINUTES}')
+    run = run.replace("demos -> BC (+DAgger) -> eval -> PPO fine-tune -> final eval -> mp4",
+                      "bc_pose MJX eval -> constrained PPO (C + C_rand) -> eval final + best")
+    cells[5] = code(run)
+    res = "".join(cells[6]["source"])
+    res = res.replace('    df = pd.read_csv(f"{res_dir}/ft_metrics.csv")\n',
+                      '    df = pd.read_csv(f"{res_dir}/ft_metrics.csv")\n    df["phase"] = "C+C_rand"\n')
+    res = res.replace("hera_v04_outputs.tgz", "hera_v042_outputs.tgz")
+    res = res.replace('for f in ("demo_summary.json", "stages.json"):', 'for f in ("checkpoints.json", "stages.json"):')
+    cells[6] = code(res)
+    assert "train_ppo_pose.py" in "".join(cells[5]["source"]) and "PPO_MINUTES" in "".join(cells[1]["source"])
+    return nb
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--commit", required=True)
-    p.add_argument("--version", default="v04", choices=["v03", "v04"])
+    p.add_argument("--version", default="v04", choices=["v03", "v04", "v042"])
+    p.add_argument("--ppo-minutes", type=float, default=75.0, help="v042: PPO wall-clock budget")
     p.add_argument("--minutes", default="30,65,45", help="v03: budget per curriculum phase")
     p.add_argument("--ft-phases", default="C:60,C_rand:45", help="v04: PPO fine-tune phases")
     p.add_argument("--total-hours", type=float, default=3.2, help="v04: compute guard inside the run")
     p.add_argument("--num-envs", type=int, default=None)
     p.add_argument("--out", default=None)
     a = p.parse_args()
-    if a.version == "v04":
+    if a.version == "v042":
+        nb = build_v042(a.commit, a.num_envs or 1024, a.total_hours, a.ppo_minutes)
+        a.out = a.out or str(ROOT / "notebooks" / "hera_v042_ppo_pose.ipynb")
+    elif a.version == "v04":
         nb = build_v04(a.commit, a.ft_phases, a.num_envs or 1024, a.total_hours)
         a.out = a.out or str(ROOT / "notebooks" / "hera_v04_bc_ppo.ipynb")
     else:

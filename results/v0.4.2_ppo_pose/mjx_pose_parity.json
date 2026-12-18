@@ -1,0 +1,475 @@
+{
+ "noise_off_overrides": {
+  "plate_pose_obs": true,
+  "plate_pose_noise_pos": 0.0,
+  "plate_pose_noise_yaw": 0.0,
+  "plate_pose_bias_pos": 0.0
+ },
+ "pose_tol_uniform": 0.1,
+ "pose_tol_dims": [
+  0.1,
+  0.1,
+  0.25,
+  0.035,
+  0.035
+ ],
+ "cells": [
+  {
+   "condition": "C_rand",
+   "seed": 0,
+   "port_err_mjx": 5.960464477539063e-08,
+   "port_err_cpu": 2.9281127744695823e-08,
+   "plate_gap_mm": {
+    "xy": 3.8502797874849386,
+    "z": 0.34007160514893003,
+    "yaw_deg": 1.054036472359
+   },
+   "steps": 150,
+   "ended": "",
+   "verdict": {
+    "q": true,
+    "qd": true,
+    "grip": true,
+    "ee": true,
+    "prevA": true,
+    "pose": true,
+    "pose_uniform_0.1": true,
+    "port_exact": true
+   },
+   "ok": true,
+   "per_group_max": {
+    "q": 0.00279,
+    "qd": 0.01392,
+    "grip": 0.04437,
+    "ee": 0.00829,
+    "prevA": 0.0,
+    "contact": 1.0,
+    "pose": 0.07415
+   },
+   "pose_dims_max": [
+    0.07415,
+    0.032,
+    0.017,
+    0.01778,
+    0.00474
+   ],
+   "pose_free_space_max_first10": 0.004142788704484701,
+   "step1_max_abs_diff": 0.0006240182556211948,
+   "top_dims": [
+    [
+     "cS0",
+     1.0
+    ],
+    [
+     "cS4",
+     0.8049
+    ],
+    [
+     "cS5",
+     0.5167
+    ],
+    [
+     "cS3",
+     0.4108
+    ],
+    [
+     "cL5",
+     0.3862
+    ],
+    [
+     "cS1",
+     0.3166
+    ],
+    [
+     "cL4",
+     0.2799
+    ],
+    [
+     "cL3",
+     0.148
+    ]
+   ]
+  },
+  {
+   "condition": "C_rand",
+   "seed": 1,
+   "port_err_mjx": 5.960464477539063e-08,
+   "port_err_cpu": 2.9762686204470867e-08,
+   "plate_gap_mm": {
+    "xy": 3.8521459196071364,
+    "z": 0.4525640576950136,
+    "yaw_deg": 1.4915872618610202
+   },
+   "steps": 150,
+   "ended": "",
+   "verdict": {
+    "q": true,
+    "qd": true,
+    "grip": true,
+    "ee": true,
+    "prevA": true,
+    "pose": true,
+    "pose_uniform_0.1": true,
+    "port_exact": true
+   },
+   "ok": true,
+   "per_group_max": {
+    "q": 0.00169,
+    "qd": 0.02478,
+    "grip": 0.05227,
+    "ee": 0.00572,
+    "prevA": 0.0,
+    "contact": 1.0,
+    "pose": 0.07533
+   },
+   "pose_dims_max": [
+    0.07533,
+    0.02839,
+    0.02263,
+    0.0158,
+    0.02069
+   ],
+   "pose_free_space_max_first10": 0.010632800869643688,
+   "step1_max_abs_diff": 0.009344925172626972,
+   "top_dims": [
+    [
+     "cS0",
+     1.0
+    ],
+    [
+     "cS4",
+     0.7664
+    ],
+    [
+     "cS5",
+     0.6351
+    ],
+    [
+     "cL3",
+     0.4509
+    ],
+    [
+     "cL5",
+     0.3862
+    ],
+    [
+     "cS3",
+     0.3683
+    ],
+    [
+     "cL4",
+     0.3181
+    ],
+    [
+     "cS1",
+     0.3115
+    ]
+   ]
+  },
+  {
+   "condition": "C_rand",
+   "seed": 2,
+   "port_err_mjx": 5.960464477539063e-08,
+   "port_err_cpu": 2.867798798433796e-08,
+   "plate_gap_mm": {
+    "xy": 5.840965179265451,
+    "z": 0.8111924421386353,
+    "yaw_deg": 1.104591647145826
+   },
+   "steps": 150,
+   "ended": "",
+   "verdict": {
+    "q": true,
+    "qd": true,
+    "grip": true,
+    "ee": true,
+    "prevA": true,
+    "pose": true,
+    "pose_uniform_0.1": true,
+    "port_exact": true
+   },
+   "ok": true,
+   "per_group_max": {
+    "q": 0.00406,
+    "qd": 0.01891,
+    "grip": 0.06405,
+    "ee": 0.01619,
+    "prevA": 0.0,
+    "contact": 0.76744,
+    "pose": 0.09548
+   },
+   "pose_dims_max": [
+    0.09548,
+    0.07966,
+    0.04056,
+    0.00825,
+    0.01743
+   ],
+   "pose_free_space_max_first10": 0.007301305886358023,
+   "step1_max_abs_diff": 0.007301305886358023,
+   "top_dims": [
+    [
+     "cS4",
+     0.7674
+    ],
+    [
+     "cL3",
+     0.6206
+    ],
+    [
+     "cL2",
+     0.6056
+    ],
+    [
+     "cS5",
+     0.5167
+    ],
+    [
+     "cL4",
+     0.4424
+    ],
+    [
+     "cS3",
+     0.3874
+    ],
+    [
+     "cL5",
+     0.3862
+    ],
+    [
+     "cS1",
+     0.2519
+    ]
+   ]
+  },
+  {
+   "condition": "C",
+   "seed": 0,
+   "port_err_mjx": 1.7881393449270533e-08,
+   "port_err_cpu": 2.8236297744399508e-08,
+   "plate_gap_mm": {
+    "xy": 5.027142836873462,
+    "z": 0.5108527879426703,
+    "yaw_deg": 0.43396560494237774
+   },
+   "steps": 150,
+   "ended": "",
+   "verdict": {
+    "q": true,
+    "qd": true,
+    "grip": true,
+    "ee": true,
+    "prevA": true,
+    "pose": true,
+    "pose_uniform_0.1": true,
+    "port_exact": true
+   },
+   "ok": true,
+   "per_group_max": {
+    "q": 0.00394,
+    "qd": 0.01716,
+    "grip": 0.04227,
+    "ee": 0.01576,
+    "prevA": 0.0,
+    "contact": 1.0,
+    "pose": 0.09208
+   },
+   "pose_dims_max": [
+    0.04054,
+    0.09208,
+    0.02554,
+    0.00757,
+    0.00012
+   ],
+   "pose_free_space_max_first10": 0.0054622250609099865,
+   "step1_max_abs_diff": 0.001302565447986126,
+   "top_dims": [
+    [
+     "cS0",
+     1.0
+    ],
+    [
+     "cS4",
+     0.8751
+    ],
+    [
+     "cS5",
+     0.7616
+    ],
+    [
+     "cS3",
+     0.4341
+    ],
+    [
+     "cL4",
+     0.2966
+    ],
+    [
+     "cS1",
+     0.2929
+    ],
+    [
+     "cL5",
+     0.27
+    ],
+    [
+     "cL3",
+     0.1262
+    ]
+   ]
+  },
+  {
+   "condition": "C",
+   "seed": 1,
+   "port_err_mjx": 1.7881393449270533e-08,
+   "port_err_cpu": 2.950022270908903e-08,
+   "plate_gap_mm": {
+    "xy": 4.980986896953329,
+    "z": 1.6922548794303824,
+    "yaw_deg": 1.9775803225003221
+   },
+   "steps": 150,
+   "ended": "",
+   "verdict": {
+    "q": true,
+    "qd": true,
+    "grip": true,
+    "ee": true,
+    "prevA": true,
+    "pose": true,
+    "pose_uniform_0.1": true,
+    "port_exact": true
+   },
+   "ok": true,
+   "per_group_max": {
+    "q": 0.00184,
+    "qd": 0.03262,
+    "grip": 0.04332,
+    "ee": 0.00722,
+    "prevA": 0.0,
+    "contact": 1.0,
+    "pose": 0.09609
+   },
+   "pose_dims_max": [
+    0.09609,
+    0.03154,
+    0.08461,
+    0.03451,
+    0.00063
+   ],
+   "pose_free_space_max_first10": 0.005464349407702684,
+   "step1_max_abs_diff": 0.0012971069663763046,
+   "top_dims": [
+    [
+     "cS0",
+     1.0
+    ],
+    [
+     "cL3",
+     0.9049
+    ],
+    [
+     "cL4",
+     0.8279
+    ],
+    [
+     "cS4",
+     0.755
+    ],
+    [
+     "cS5",
+     0.5167
+    ],
+    [
+     "cS3",
+     0.3879
+    ],
+    [
+     "cL5",
+     0.3862
+    ],
+    [
+     "cL2",
+     0.3566
+    ]
+   ]
+  },
+  {
+   "condition": "C",
+   "seed": 2,
+   "port_err_mjx": 1.7881393449270533e-08,
+   "port_err_cpu": 2.899708817505342e-08,
+   "plate_gap_mm": {
+    "xy": 4.94907988966778,
+    "z": 0.7739680900096515,
+    "yaw_deg": 1.1412783967816331
+   },
+   "steps": 150,
+   "ended": "",
+   "verdict": {
+    "q": true,
+    "qd": true,
+    "grip": true,
+    "ee": true,
+    "prevA": true,
+    "pose": true,
+    "pose_uniform_0.1": true,
+    "port_exact": true
+   },
+   "ok": true,
+   "per_group_max": {
+    "q": 0.0021,
+    "qd": 0.02831,
+    "grip": 0.05269,
+    "ee": 0.00889,
+    "prevA": 0.0,
+    "contact": 1.29933,
+    "pose": 0.09627
+   },
+   "pose_dims_max": [
+    0.09627,
+    0.03136,
+    0.0387,
+    0.01992,
+    0.00032
+   ],
+   "pose_free_space_max_first10": 0.005470124538987875,
+   "step1_max_abs_diff": 0.001331804320216179,
+   "top_dims": [
+    [
+     "cL4",
+     1.2993
+    ],
+    [
+     "cS0",
+     1.0
+    ],
+    [
+     "cL3",
+     0.9508
+    ],
+    [
+     "cS4",
+     0.822
+    ],
+    [
+     "cL2",
+     0.6645
+    ],
+    [
+     "cS5",
+     0.6351
+    ],
+    [
+     "cS3",
+     0.412
+    ],
+    [
+     "cS1",
+     0.3571
+    ]
+   ]
+  }
+ ],
+ "ok": true
+}

@@ -1,4 +1,4 @@
-"""v0.4.2: perception-like plate-pose obs (cfg.plate_pose_obs). CPU env only: the MJX env does not expose it yet."""
+"""v0.4.2: perception-like plate-pose obs (cfg.plate_pose_obs). Parity with the MJX port: tests/test_mjx_plate_pose.py."""
 from pathlib import Path
 
 import gymnasium as gym
@@ -104,10 +104,10 @@ def test_bias_fixed_within_episode_and_seeded():
     assert not np.allclose(b, u._pose_bias)
 
 
-def test_mjx_env_does_not_expose_plate_pose():
-    """Documented limitation: CPU-only for now. The MJX actor obs stays 70 dims, so a CPU/MJX parity test for the
-    plate-pose dims is not possible yet (base 70 dims keep their existing parity tests)."""
+def test_mjx_env_plate_pose_default_off():
+    """v0.4.2 PPO: the MJX env now has the same flag (parity in tests/test_mjx_plate_pose.py); default stays 70 dims."""
     pytest.importorskip("jax")
-    import inspect
-    from hera.mjx import env as mjx_env
-    assert "plate_pose_obs" not in inspect.getsource(mjx_env)
+    pytest.importorskip("brax")
+    from hera.mjx.env import HeraMJXEnv
+    assert HeraMJXEnv(C_RAND, shaping=None).observation_size["state"] == (70,)
+    assert HeraMJXEnv(C_RAND, shaping=None, plate_pose_obs=True).observation_size["state"] == (75,)

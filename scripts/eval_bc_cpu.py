@@ -127,7 +127,7 @@ def run_episode(cond, seed, mode, mu, rng_seed=12345, env_overrides=None):
     steps = 0
     for t in range(T):
         s = actor_state(obs)
-        loc, std = mu(s)
+        loc, std = mu(obs) if getattr(mu, "wants_obs", False) else mu(s)
         loc = np.asarray(loc, dtype=np.float64)
         learned_std.append(float(np.mean(std)))
         if mode == "sto":
@@ -191,6 +191,9 @@ def main():
     ap.add_argument("--merge", nargs="*")
     ap.add_argument("--no-prev-action", action="store_true",
                     help="v0.4.1 step-4 ablation: zero the previous-action obs dims (44-57) before the actor")
+    ap.add_argument("--cam-params", default=None,
+                    help="v0.4.2: overhead-depth + proprio actor (hera/cam_policy.py, params_cam.pkl); "
+                         "the env gets overhead_depth=True (64x64, every 4 steps)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     out = Path(a.out)
@@ -218,9 +221,20 @@ def main():
         for c in a.conds.split(","):
             res["layout_check"].append(layout_check(c))
             print(json.dumps(res["layout_check"][-1]), flush=True)
-    if a.params:
-        mu, ninfo = load_actor(a.params)
-        if a.no_prev_action:
+    env_kw = None
+    if a.cam_params:
+        from hera.cam_policy import make_infer
+        cp, cn = pickle.load(open(a.cam_params, "rb"))
+        mu = make_infer(cp, cn)
+        env_kw = dict(overhead_depth=True, overhead_depth_size=64, overhead_depth_every=4)
+        res["meta"] = dict(params=str(a.cam_params), policy="cam (overhead depth 64x64 + proprio w/o prev-action)",
+                           env_kw=env_kw, fixed_std_sto=FIXED_STD, action_det="tanh(mu)",
+                           action_sto="tanh(mu + 0.1*N(0,1))", episode_length=600,
+                           success_metric="v0.2 (info.is_success at last step)", env="CPU MuJoCo gym env")
+    if a.params or a.cam_params:
+        if a.params:
+            mu, ninfo = load_actor(a.params)
+        if a.params and a.no_prev_action:
             _mu = mu
 
             def mu(s):
@@ -228,15 +242,17 @@ def main():
                 s[44:58] = 0.0
                 return _mu(s)
             ninfo["no_prev_action"] = True
-        from hera.actor_obs import plate_pose_overrides
-        env_over = plate_pose_overrides(ninfo["obs_dim"])
-        res["meta"] = dict(params=str(a.params), env_overrides=env_over, fixed_std_sto=FIXED_STD, normalizer=ninfo,
-                           action_det="tanh(mu)", action_sto="tanh(mu + 0.1*N(0,1))", episode_length=600,
-                           success_metric="v0.2 (info.is_success at last step)", env="CPU MuJoCo gym env")
+        if a.params:
+            from hera.actor_obs import plate_pose_overrides
+            env_kw = plate_pose_overrides(ninfo["obs_dim"])
+            res["meta"] = dict(params=str(a.params), env_overrides=env_kw, fixed_std_sto=FIXED_STD,
+                               normalizer=ninfo, action_det="tanh(mu)", action_sto="tanh(mu + 0.1*N(0,1))",
+                               episode_length=600, success_metric="v0.2 (info.is_success at last step)",
+                               env="CPU MuJoCo gym env")
         for c in a.conds.split(","):
             for m in a.modes.split(","):
                 for s in parse_seeds(a.seeds):
-                    r = run_episode(c, s, m, mu, env_overrides=env_over)
+                    r = run_episode(c, s, m, mu, env_overrides=env_kw)
                     res["episodes"].append(r)
                     print(json.dumps({k: r[k] for k in ("condition", "mode", "seed", "success", "coverage",
                                                         "grasp_frac", "safety_violation", "failure", "steps",

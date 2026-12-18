@@ -14,6 +14,7 @@ Research question: **how much manipulation skill can a compact policy learn on a
 > | BC → DAgger r1b (synced labeller, C+C_rand) | 6/20 | 1/20 | 4/20 | 0/20 | 0/20 | 0/20 |
 > | BC → DAgger r1b, C-only data | 18/20 | 2/20 | 12/20 | 0/20 | 1/20 | 0/20 |
 > | **v0.4.2 BC + noisy plate-pose obs (best)** | **20/20** | **11/20** | 13/20 | 2/20 | **10/20** | **1/20** |
+> | v0.4.2 BC + overhead depth camera (64x64, residual on bc_noprev) | 12/20 | 5/20 | 6/20 | 0/20 | 2/20 | 1/20 |
 > | v0.4.2 BC+pose → DAgger r1 (synced labeller) | 8/20 | 3/20 | 10/20 | 1/20 | 0/20 | 0/20 |
 > | v0.4.2 BC+pose → DAgger r1, release-sync fix | 17/20 | 5/20 | 8/20 | 2/20 | 3/20 | 0/20 |
 >
@@ -22,6 +23,13 @@ Research question: **how much manipulation skill can a compact policy learn on a
 > collisions are gone, and what remains is plate drift. DAgger still trails BC. A second labeller bug (it never released after a
 > student-driven wipe) is fixed (`sync_release`), but the labeller's coverage-based stop is unobservable to the student.
 > CPU only (MJX env has no plate-pose obs yet). See `results/v0.4.2_plate_pose.md`.
+>
+> **v0.4.2 camera variant:** an overhead depth image (`overhead_depth`, default off) from the existing `hera_top`
+> camera, as a 64x64 height map ray-cast with `mj_multiRay` (~23 ms per frame, refreshed every 4 steps; software-GL
+> RGB costs ~0.8 s per frame here). BC with a small CNN (spatial soft-argmax) warm-started from bc_noprev did **not**
+> help: C_rand det 2/20 (same as bc_noprev), C det down to 6/20 (more hold drift). A from-scratch CNN actor was
+> undertrained at the CPU budget (0/20 C_rand det at 2.1k steps). DAgger was skipped (gate not met). See
+> `results/v0.4.2_overhead_cam.md`.
 >
 > DAgger did not beat BC. The state-only actor has no plate pose, while the teacher's grasp point (C_rand: ±3 cm)
 > and its drift correction depend on it, so DAgger adds labels the student can't explain. PPO was skipped (gate:

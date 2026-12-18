@@ -50,12 +50,16 @@ class HERADualArmPlateCleanEnv(gym.Env):
         self.proprio_dim = 2 * self.n_arm_joints + self.n_grippers + self.ee_pose_dim + self.action_dim
         self.contact_dim = 2 * 6
         self.privileged_dim = 16 + self.n_cells
+        self.plate_pose_dim = (5 + (3 if cfg.plate_pose_vel else 0)) if cfg.plate_pose_obs else 0
+        self._pose_rng, self._pose_bias = None, np.zeros(3)
 
         self.action_space = gym.spaces.Box(-1.0, 1.0, (self.action_dim,), np.float32)
         spaces = {}
         if cfg.observation_mode in ("state", "multimodal"):
             spaces["proprioception"] = gym.spaces.Box(-1.0, 1.0, (self.proprio_dim,), np.float32)
             spaces["contact"] = gym.spaces.Box(-1.0, 1.0, (self.contact_dim,), np.float32)
+            if cfg.plate_pose_obs:
+                spaces["plate_pose"] = gym.spaces.Box(-1.0, 1.0, (self.plate_pose_dim,), np.float32)
         if cfg.observation_mode in ("vision", "multimodal"):
             spaces["vision"] = gym.spaces.Box(0, 255, (cfg.image_size, cfg.image_size, 3), np.uint8)
         self.observation_space = gym.spaces.Dict(spaces)
@@ -139,6 +143,9 @@ class HERADualArmPlateCleanEnv(gym.Env):
         self.max_deviation = 0.0
         self.max_disp_pos = self.max_disp_yaw = 0.0
         self.violation = ""
+        if self.plate_pose_dim:     # drawn LAST, so the reset randomisation above is identical with the flag on/off
+            self._pose_rng = np.random.default_rng(int(rng.integers(2 ** 63)))
+            self._pose_bias = self._pose_rng.normal(0.0, cfg.plate_pose_bias_pos, 3)
         return self._get_obs(), self._get_info(violation="", deviation=0.0, terms={})
 
     def step(self, action):
@@ -356,6 +363,32 @@ class HERADualArmPlateCleanEnv(gym.Env):
             feats += [float(n > 0), np.tanh(fn / 20.0), *np.tanh(fw / 20.0), np.tanh(n / 4.0)]
         return np.array(feats, dtype=np.float32)
 
+    def plate_pose_true(self):
+        """Noise-free (x, y, z, yaw, vx, vy, yaw_rate) of the plate in world frame (reference for the estimate)."""
+        d, ids = self.data, self.ids
+        pv = d.qvel[ids.plate_qvel:ids.plate_qvel + 6]
+        Rp = d.xmat[ids.plate_body].reshape(3, 3)
+        wz = float((Rp @ pv[3:])[2])                 # free-joint angular velocity is in the body frame
+        p = d.xpos[ids.plate_body]
+        return np.array([p[0], p[1], p[2], self._plate_yaw(), pv[0], pv[1], wz])
+
+    def _plate_pose_estimate(self):
+        """Perception-like plate estimate: true pose + per-episode xyz bias + fresh Gaussian noise every call."""
+        cfg, rng = self.cfg, self._pose_rng
+        if rng is None:                              # obs requested before reset (should not happen in practice)
+            rng = self._pose_rng = np.random.default_rng(0)
+        tp = self.plate_pose_true()
+        nom = self._nominal["qpos"][:3]
+        p = tp[:3] + self._pose_bias + rng.normal(0.0, cfg.plate_pose_noise_pos, 3)
+        yaw = tp[3] + rng.normal(0.0, cfg.plate_pose_noise_yaw)
+        f = [(p[0] - nom[0]) / cfg.plate_pose_xy_scale, (p[1] - nom[1]) / cfg.plate_pose_xy_scale,
+             (p[2] - nom[2]) / cfg.plate_pose_z_scale, np.sin(yaw), np.cos(yaw)]
+        if cfg.plate_pose_vel:
+            v = tp[4:6] + rng.normal(0.0, cfg.plate_pose_noise_vel, 2)
+            w = tp[6] + rng.normal(0.0, cfg.plate_pose_noise_yawrate)
+            f += [*np.tanh(v / cfg.plate_pose_vel_scale), np.tanh(w / cfg.plate_pose_yawrate_scale)]
+        return np.clip(np.asarray(f), -1, 1).astype(np.float32)
+
     def _vision(self):
         if self._vision_renderer is None:
             s = self.cfg.image_size
@@ -368,6 +401,8 @@ class HERADualArmPlateCleanEnv(gym.Env):
         if "proprioception" in self.observation_space.spaces:
             obs["proprioception"] = self._proprio()
             obs["contact"] = self._contact_features()
+            if self.plate_pose_dim:
+                obs["plate_pose"] = self._plate_pose_estimate()
         if "vision" in self.observation_space.spaces:
             obs["vision"] = self._vision()
         return obs

@@ -117,6 +117,21 @@ class HERAConfig:
 
     # --- observation ---
     observation_mode: str = "state"
+    # v0.4.2: perception-like plate estimate for the actor (extra obs key "plate_pose", state/multimodal modes only).
+    # Default OFF so every earlier result reproduces bit-for-bit. Features: [(x, y) - nominal] / plate_pose_xy_scale,
+    # (z - nominal) / plate_pose_z_scale, sin(yaw), cos(yaw) [+ tanh(vx/s), tanh(vy/s), tanh(yaw_rate/s)] where the
+    # estimate = true pose + per-episode bias (xyz, drawn at reset) + fresh Gaussian noise every step. CPU env only.
+    plate_pose_obs: bool = False
+    plate_pose_vel: bool = False        # also append a noisy plate velocity (xy + yaw rate)
+    plate_pose_noise_pos: float = 0.005     # [m] per-step std, each of x, y, z
+    plate_pose_noise_yaw: float = 0.0349    # [rad] per-step std (2 deg)
+    plate_pose_bias_pos: float = 0.003      # [m] per-episode bias std, each of x, y, z
+    plate_pose_noise_vel: float = 0.02      # [m/s] per-step std on vx, vy
+    plate_pose_noise_yawrate: float = 0.1   # [rad/s] per-step std on yaw rate
+    plate_pose_xy_scale: float = 0.05
+    plate_pose_z_scale: float = 0.02
+    plate_pose_vel_scale: float = 0.1       # [m/s]
+    plate_pose_yawrate_scale: float = 1.0   # [rad/s]
     image_size: int = 96
     vision_camera: str = "hera_view"   # hera_top is mostly occluded by the arms
     render_camera: str = "hera_view"

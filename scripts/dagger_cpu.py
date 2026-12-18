@@ -41,13 +41,16 @@ CONDS = {"A": "configs/condition_A.json", "C": "configs/condition_C.json",
 PREV_A = slice(44, 58)
 STO_STD = 0.1
 _MU = None
+_ENV_OVER = {}
 
 
 def _init(params):
-    global _MU
+    global _MU, _ENV_OVER
     sys.path.insert(0, str(ROOT / "scripts"))
     from eval_bc_cpu import load_actor
-    _MU, _ = load_actor(params)
+    from hera.actor_obs import plate_pose_overrides
+    _MU, info = load_actor(params)
+    _ENV_OVER = plate_pose_overrides(info["obs_dim"])     # v0.4.2: a 75-dim student gets the plate-pose obs
 
 
 def _takeover(u, ctl):
@@ -63,14 +66,16 @@ def _takeover(u, ctl):
 
 
 def run_episode(job):
-    cond, mode, beta, seed, check_every, outp = job
+    cond, mode, beta, seed, check_every, outp = job[:6]
+    sync_release = bool(job[6]) if len(job) > 6 else False
     import gymnasium as gym
     import hera  # noqa: F401
+    from hera.actor_obs import actor_state
     from hera.controllers.dagger_labeller import DAggerLabeller
-    env = gym.make(hera.ENV_ID, config=str(ROOT / CONDS[cond]))
+    env = gym.make(hera.ENV_ID, config=str(ROOT / CONDS[cond]), **_ENV_OVER)
     u = env.unwrapped
     obs, info = env.reset(seed=seed)
-    ctl = DAggerLabeller(env)
+    ctl = DAggerLabeller(env, sync_release=sync_release)
     rng = np.random.default_rng(424_242 + seed)
     T = u.cfg.max_episode_steps
     std = STO_STD if mode == "sto" else 0.0
@@ -82,7 +87,7 @@ def run_episode(job):
         if t % check_every == 0:
             r = _takeover(u, ctl)
             chk_t.append(t); chk_ok.append(r["ok"]); chk_strict.append(r["strict"]); chk_viol.append(r["viol"])
-        s = np.concatenate([obs["proprioception"], obs["contact"]]).astype(np.float32)
+        s = actor_state(obs)
         a_t = np.asarray(ctl.act(), dtype=np.float64)      # label (advances the teacher's phase on the real state)
         sn = s.copy(); sn[PREV_A] = 0.0
         loc, _ = _MU(sn)
@@ -97,7 +102,7 @@ def run_episode(job):
     n = len(S)
     idx = np.minimum(np.arange(n) // check_every, len(chk_t) - 1)
     ok = np.asarray(chk_ok)[idx]; strict = np.asarray(chk_strict)[idx]
-    meta = dict(condition=cond, mode=mode, beta=beta, seed=seed, steps=n, success=bool(info["is_success"]),
+    meta = dict(obs_dim=int(len(S[0])), sync_release=sync_release, condition=cond, mode=mode, beta=beta, seed=seed, steps=n, success=bool(info["is_success"]),
                 coverage=float(info["coverage"]), safety_violation=u.violation or "", grasp_frac=grasp / T,
                 max_drift_mm=1000 * float(u.max_disp_pos), max_plate_deviation=float(u.max_deviation),
                 final_state_ok=bool(info["final_state_ok"]), teacher_phase_end=ctl.summary(),
@@ -138,6 +143,7 @@ def main():
     ap.add_argument("--round", type=int, default=1)
     ap.add_argument("--plan", default="", help="cond:mode:beta:count,...")
     ap.add_argument("--check-every", type=int, default=60)
+    ap.add_argument("--sync-release", action="store_true", help="v0.4.2 labeller end-of-episode re-sync")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--max-wall", type=float, default=95.0)
     ap.add_argument("--out")
@@ -156,7 +162,7 @@ def main():
             seed = 5000 + 1000 * a.round + i            # disjoint from eval (0-19) and demo seeds (1000-1255)
             p = out / f"ep_{seed}_{cond}_{mode}_b{beta}.npz"
             if not p.exists():
-                jobs.append((cond, mode, float(beta), seed, a.check_every, str(p)))
+                jobs.append((cond, mode, float(beta), seed, a.check_every, str(p), a.sync_release))
             i += 1
     print(f"{len(jobs)} episodes to do", flush=True)
     if not jobs:

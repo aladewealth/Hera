@@ -31,11 +31,13 @@ ARM_MASK = np.array([1.0] * 6 + [0.0] + [1.0] * 6 + [0.0])
 
 
 def record_episode(args):
-    cond, seed, noise = args
+    cond, seed, noise = args[:3]
+    plate_pose = args[3] if len(args) > 3 else False
     import gymnasium as gym
     import hera  # noqa: F401
     from hera.controllers.stabilizer import BimanualScriptedController
-    env = gym.make(hera.ENV_ID, config=str(ROOT / CONDS[cond]))
+    from hera.actor_obs import actor_state
+    env = gym.make(hera.ENV_ID, config=str(ROOT / CONDS[cond]), **(dict(plate_pose_obs=True) if plate_pose else {}))
     u = env.unwrapped
     obs, info = env.reset(seed=seed)
     ctl = BimanualScriptedController(env)
@@ -43,7 +45,7 @@ def record_episode(args):
     S, A, E = [], [], []
     grasp = 0
     for t in range(u.cfg.max_episode_steps):
-        s = np.concatenate([obs["proprioception"], obs["contact"]]).astype(np.float32)
+        s = actor_state(obs)
         a_t = np.asarray(ctl.act(), dtype=np.float64)
         a = np.clip(a_t + noise * rng.standard_normal(14) * ARM_MASK, -1.0, 1.0)
         S.append(s); A.append(a_t.astype(np.float32)); E.append(a.astype(np.float32))
@@ -67,11 +69,12 @@ def main():
     ap.add_argument("--seed0", type=int, default=1000)
     ap.add_argument("--noise", type=float, default=0.1, help="std of noise on executed arm actions (v0.4: 0.1)")
     ap.add_argument("--keep-failed", type=int, default=0)
+    ap.add_argument("--plate-pose", action="store_true", help="v0.4.2: record the noisy plate-pose obs too (75 dims)")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--out", required=True)
     ap.add_argument("--summary", default=None)
     a = ap.parse_args()
-    jobs = [(c, a.seed0 + i, a.noise) for c in a.conds.split(",") for i in range(a.episodes)]
+    jobs = [(c, a.seed0 + i, a.noise, a.plate_pose) for c in a.conds.split(",") for i in range(a.episodes)]
     t0 = time.time()
     with Pool(a.workers) as p:
         res = p.map(record_episode, jobs, chunksize=4)
@@ -83,7 +86,7 @@ def main():
     cond_id = np.concatenate([np.full(len(r[1]), a.conds.split(",").index(r[0]["condition"]), np.int8) for r in keep])
     out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out, state=S, action=A, executed=E, episode=ep, cond=cond_id)
-    summ = dict(noise=a.noise, seeds=f"{a.seed0}..{a.seed0 + a.episodes - 1}", keep_failed=bool(a.keep_failed),
+    summ = dict(plate_pose=a.plate_pose, obs_dim=int(S.shape[1]), noise=a.noise, seeds=f"{a.seed0}..{a.seed0 + a.episodes - 1}", keep_failed=bool(a.keep_failed),
                 wall_s=round(wall, 1), workers=a.workers, kept_episodes=len(keep), kept_steps=int(len(S)),
                 per_condition={})
     for c in a.conds.split(","):

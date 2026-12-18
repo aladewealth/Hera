@@ -49,7 +49,9 @@ def load_actor(params_path, hidden=(256, 256, 128), value_hidden=(512, 256, 256)
     with open(params_path, "rb") as f:
         params = pickle.load(f)
     norm, pol = params[0], params[1]
-    net, _ = make_networks(_ObsSpec(), hidden, value_hidden)
+    from hera.actor_obs import obs_spec
+    obs_dim = int(np.shape(norm.mean["state"])[-1])
+    net, _ = make_networks(obs_spec(obs_dim), hidden, value_hidden)
 
     @jax.jit
     def mu(state):
@@ -59,7 +61,7 @@ def load_actor(params_path, hidden=(256, 256, 128), value_hidden=(512, 256, 256)
 
     info = dict(norm_mean_state_shape=list(np.shape(norm.mean["state"])),
                 norm_std_state_min=float(np.min(norm.std["state"])),
-                norm_std_state_max=float(np.max(norm.std["state"])), norm_count=str(norm.count))
+                norm_std_state_max=float(np.max(norm.std["state"])), norm_count=str(norm.count), obs_dim=obs_dim)
     return mu, info
 
 
@@ -109,10 +111,11 @@ def failure_category(cond, r):
     return "other"
 
 
-def run_episode(cond, seed, mode, mu, rng_seed=12345):
+def run_episode(cond, seed, mode, mu, rng_seed=12345, env_overrides=None):
     import gymnasium as gym
     import hera  # noqa: F401
-    env = gym.make(hera.ENV_ID, config=str(ROOT / CONDS[cond]))
+    from hera.actor_obs import actor_state
+    env = gym.make(hera.ENV_ID, config=str(ROOT / CONDS[cond]), **(env_overrides or {}))
     u = env.unwrapped
     obs, info = env.reset(seed=seed)
     rng = np.random.default_rng(rng_seed + 1000 * seed)
@@ -123,7 +126,7 @@ def run_episode(cond, seed, mode, mu, rng_seed=12345):
     t0 = time.time()
     steps = 0
     for t in range(T):
-        s = np.concatenate([obs["proprioception"], obs["contact"]]).astype(np.float32)
+        s = actor_state(obs)
         loc, std = mu(s)
         loc = np.asarray(loc, dtype=np.float64)
         learned_std.append(float(np.mean(std)))
@@ -225,13 +228,15 @@ def main():
                 s[44:58] = 0.0
                 return _mu(s)
             ninfo["no_prev_action"] = True
-        res["meta"] = dict(params=str(a.params), fixed_std_sto=FIXED_STD, normalizer=ninfo,
+        from hera.actor_obs import plate_pose_overrides
+        env_over = plate_pose_overrides(ninfo["obs_dim"])
+        res["meta"] = dict(params=str(a.params), env_overrides=env_over, fixed_std_sto=FIXED_STD, normalizer=ninfo,
                            action_det="tanh(mu)", action_sto="tanh(mu + 0.1*N(0,1))", episode_length=600,
                            success_metric="v0.2 (info.is_success at last step)", env="CPU MuJoCo gym env")
         for c in a.conds.split(","):
             for m in a.modes.split(","):
                 for s in parse_seeds(a.seeds):
-                    r = run_episode(c, s, m, mu)
+                    r = run_episode(c, s, m, mu, env_overrides=env_over)
                     res["episodes"].append(r)
                     print(json.dumps({k: r[k] for k in ("condition", "mode", "seed", "success", "coverage",
                                                         "grasp_frac", "safety_violation", "failure", "steps",

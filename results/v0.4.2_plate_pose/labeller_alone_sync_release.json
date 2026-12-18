@@ -1,0 +1,492 @@
+{
+ "sync_release": true,
+ "seeds": 20,
+ "success": {
+  "C": 20,
+  "C_rand": 20
+ },
+ "episodes": [
+  {
+   "cond": "C",
+   "seed": 0,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 1,
+   "success": true,
+   "coverage": 0.9404761904761905,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 2,
+   "success": true,
+   "coverage": 0.9404761904761905,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 3,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 4,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 5,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 6,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 7,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 8,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 9,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 10,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 11,
+   "success": true,
+   "coverage": 0.9404761904761905,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 12,
+   "success": true,
+   "coverage": 0.9523809523809523,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 13,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 14,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 15,
+   "success": true,
+   "coverage": 0.9404761904761905,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 16,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 17,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 18,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C",
+   "seed": 19,
+   "success": true,
+   "coverage": 0.9285714285714286,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 0,
+   "success": true,
+   "coverage": 0.9473561820165243,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 1,
+   "success": true,
+   "coverage": 0.941314498962871,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 2,
+   "success": true,
+   "coverage": 0.9280874882325035,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 3,
+   "success": true,
+   "coverage": 0.9294438246579372,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 4,
+   "success": true,
+   "coverage": 0.953651388147159,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "left lift->park(state)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 5,
+   "success": true,
+   "coverage": 0.935378409026642,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 6,
+   "success": true,
+   "coverage": 0.9308896811598997,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 7,
+   "success": true,
+   "coverage": 0.9572846554311558,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 8,
+   "success": true,
+   "coverage": 0.936278752395859,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 9,
+   "success": true,
+   "coverage": 0.920872116703521,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 10,
+   "success": true,
+   "coverage": 0.9237903195825813,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 11,
+   "success": true,
+   "coverage": 0.9499619715276815,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 12,
+   "success": true,
+   "coverage": 0.9262205775974136,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 13,
+   "success": true,
+   "coverage": 0.9406377100758219,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "left lift->park(state)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 14,
+   "success": true,
+   "coverage": 0.9311684299190303,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 15,
+   "success": true,
+   "coverage": 0.9279628856131481,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 16,
+   "success": true,
+   "coverage": 0.9313873265477162,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 17,
+   "success": true,
+   "coverage": 0.9269666702439059,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 18,
+   "success": true,
+   "coverage": 0.9577516832892186,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  },
+  {
+   "cond": "C_rand",
+   "seed": 19,
+   "success": true,
+   "coverage": 0.9592208119797341,
+   "violation": "",
+   "sync_events": {
+    "raster->lift(coverage)": 1,
+    "right final->done(state)": 1,
+    "left park->done(state)": 1
+   }
+  }
+ ]
+}

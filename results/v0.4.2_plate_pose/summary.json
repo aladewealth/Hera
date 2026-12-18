@@ -1,0 +1,343 @@
+{
+ "bc_noprev": {
+  "A det": {
+   "n": 20,
+   "success": 14,
+   "coverage": 91.8452380952381,
+   "grasp": 0.3709166666666667,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 0.7877734347689658,
+   "failures": {
+    "missed wipe coverage": 6
+   }
+  },
+  "A sto": {
+   "n": 20,
+   "success": 5,
+   "coverage": 80.35714285714286,
+   "grasp": 0.34675,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 1.1249578962804798,
+   "failures": {
+    "missed wipe coverage": 15
+   }
+  },
+  "C det": {
+   "n": 20,
+   "success": 15,
+   "coverage": 95.47619047619047,
+   "grasp": 0.3814166666666667,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 14.06810170076125,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 2,
+    "missed wipe coverage": 3
+   }
+  },
+  "C sto": {
+   "n": 20,
+   "success": 3,
+   "coverage": 78.80952380952382,
+   "grasp": 0.3648333333333333,
+   "stops": 1,
+   "violations": {
+    "arm_collision": 1
+   },
+   "drift_median_mm": 28.20450671221178,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 16,
+    "safety stop: arm_collision": 1
+   }
+  },
+  "C_rand det": {
+   "n": 20,
+   "success": 2,
+   "coverage": 50.13905957311613,
+   "grasp": 0.2932499999999999,
+   "stops": 4,
+   "violations": {
+    "arm_collision": 4
+   },
+   "drift_median_mm": 46.10315787113177,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 11,
+    "never grasped": 2,
+    "safety stop: arm_collision": 4,
+    "missed wipe coverage": 1
+   }
+  },
+  "C_rand sto": {
+   "n": 20,
+   "success": 1,
+   "coverage": 47.32303695697202,
+   "grasp": 0.22566666666666668,
+   "stops": 1,
+   "violations": {
+    "force_limit": 1
+   },
+   "drift_median_mm": 60.43949015039402,
+   "failures": {
+    "never grasped": 3,
+    "plate not stabilized (drift over tolerance)": 15,
+    "safety stop: force_limit": 1
+   }
+  }
+ },
+ "bc_pose": {
+  "A det": {
+   "n": 20,
+   "success": 20,
+   "coverage": 97.79761904761905,
+   "grasp": 0.3430833333333333,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 0.7260885455707614,
+   "failures": {}
+  },
+  "A sto": {
+   "n": 20,
+   "success": 11,
+   "coverage": 88.92857142857142,
+   "grasp": 0.39408333333333334,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 1.269637321105337,
+   "failures": {
+    "missed wipe coverage": 8,
+    "arms not released at end": 1
+   }
+  },
+  "C det": {
+   "n": 20,
+   "success": 13,
+   "coverage": 99.46428571428572,
+   "grasp": 0.36,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 17.93949904972943,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 7
+   }
+  },
+  "C sto": {
+   "n": 20,
+   "success": 2,
+   "coverage": 80.65476190476191,
+   "grasp": 0.33408333333333334,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 29.517117786684494,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 17,
+    "never grasped": 1
+   }
+  },
+  "C_rand det": {
+   "n": 20,
+   "success": 10,
+   "coverage": 87.61859997808115,
+   "grasp": 0.37925,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 19.638039722817915,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 10
+   }
+  },
+  "C_rand sto": {
+   "n": 20,
+   "success": 1,
+   "coverage": 75.36775025825816,
+   "grasp": 0.352,
+   "stops": 1,
+   "violations": {
+    "arm_collision": 1
+   },
+   "drift_median_mm": 33.869924812713165,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 17,
+    "never grasped": 1,
+    "safety stop: arm_collision": 1
+   }
+  }
+ },
+ "dagger_pose_r1": {
+  "A det": {
+   "n": 20,
+   "success": 8,
+   "coverage": 94.88095238095238,
+   "grasp": 0.5934166666666668,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 1.144369345192448,
+   "failures": {
+    "arms not released at end": 10,
+    "missed wipe coverage": 2
+   }
+  },
+  "A sto": {
+   "n": 20,
+   "success": 3,
+   "coverage": 79.22619047619048,
+   "grasp": 0.6285000000000001,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 1.600758906117648,
+   "failures": {
+    "missed wipe coverage": 11,
+    "arms not released at end": 6
+   }
+  },
+  "C det": {
+   "n": 20,
+   "success": 10,
+   "coverage": 86.72619047619048,
+   "grasp": 0.44899999999999995,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 15.971770065376493,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 4,
+    "missed wipe coverage": 6
+   }
+  },
+  "C sto": {
+   "n": 20,
+   "success": 1,
+   "coverage": 61.36904761904762,
+   "grasp": 0.51475,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 31.357964714349844,
+   "failures": {
+    "missed wipe coverage": 2,
+    "plate not stabilized (drift over tolerance)": 15,
+    "never grasped": 1,
+    "arms not released at end": 1
+   }
+  },
+  "C_rand det": {
+   "n": 20,
+   "success": 0,
+   "coverage": 56.14179606039994,
+   "grasp": 0.6685000000000001,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 68.15317466295546,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 19,
+    "never grasped": 1
+   }
+  },
+  "C_rand sto": {
+   "n": 20,
+   "success": 0,
+   "coverage": 42.612524750785205,
+   "grasp": 0.47424999999999995,
+   "stops": 1,
+   "violations": {
+    "arm_collision": 1
+   },
+   "drift_median_mm": 69.48472470280049,
+   "failures": {
+    "missed wipe coverage": 1,
+    "never grasped": 2,
+    "plate not stabilized (drift over tolerance)": 16,
+    "safety stop: arm_collision": 1
+   }
+  }
+ },
+ "dagger_pose_r1_syncrel": {
+  "A det": {
+   "n": 20,
+   "success": 17,
+   "coverage": 93.21428571428572,
+   "grasp": 0.33825,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 0.7826188207745898,
+   "failures": {
+    "missed wipe coverage": 3
+   }
+  },
+  "A sto": {
+   "n": 20,
+   "success": 5,
+   "coverage": 76.07142857142858,
+   "grasp": 0.49974999999999986,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 1.2473164786590387,
+   "failures": {
+    "missed wipe coverage": 14,
+    "arms not released at end": 1
+   }
+  },
+  "C det": {
+   "n": 20,
+   "success": 8,
+   "coverage": 88.80952380952381,
+   "grasp": 0.34641666666666665,
+   "stops": 0,
+   "violations": {},
+   "drift_median_mm": 13.516920554085626,
+   "failures": {
+    "missed wipe coverage": 10,
+    "plate not stabilized (drift over tolerance)": 2
+   }
+  },
+  "C sto": {
+   "n": 20,
+   "success": 2,
+   "coverage": 64.3452380952381,
+   "grasp": 0.49683333333333335,
+   "stops": 1,
+   "violations": {
+    "arm_collision": 1
+   },
+   "drift_median_mm": 33.929415312088445,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 13,
+    "never grasped": 1,
+    "missed wipe coverage": 3,
+    "safety stop: arm_collision": 1
+   }
+  },
+  "C_rand det": {
+   "n": 20,
+   "success": 3,
+   "coverage": 82.90154797845194,
+   "grasp": 0.43249999999999994,
+   "stops": 1,
+   "violations": {
+    "arm_collision": 1
+   },
+   "drift_median_mm": 25.16707174611492,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 14,
+    "safety stop: arm_collision": 1,
+    "arms not released at end": 1,
+    "missed wipe coverage": 1
+   }
+  },
+  "C_rand sto": {
+   "n": 20,
+   "success": 0,
+   "coverage": 39.38214509741128,
+   "grasp": 0.2961666666666667,
+   "stops": 4,
+   "violations": {
+    "arm_collision": 4
+   },
+   "drift_median_mm": 98.18484877603686,
+   "failures": {
+    "plate not stabilized (drift over tolerance)": 12,
+    "never grasped": 4,
+    "safety stop: arm_collision": 4
+   }
+  }
+ }
+}

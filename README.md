@@ -5,14 +5,23 @@ wipes it with a sponge, and every dirt region on the plate has a cleanliness val
 
 Research question: **how much manipulation skill can a compact policy learn on a limited training budget?**
 
-> **v0.4.1 learned-policy results on CPU (2026-12-18, 20 seeds per cell, unchanged v0.2 success metric):**
+> **Learned-policy results on CPU (v0.4.1 + v0.4.2, 2026-12-18, 20 seeds per cell, unchanged v0.2 success metric):**
 >
 > | policy | A det | A sto | C det | C sto | C_rand det | C_rand sto |
 > |---|---|---|---|---|---|---|
 > | BC, full obs (CPU demos) | 0/20 | 5/20 | 0/20 | 1/20 | 0/20 | 1/20 |
-> | **BC, no prev-action obs (best)** | **14/20** | **5/20** | **15/20** | **3/20** | **2/20** | **1/20** |
+> | BC, no prev-action obs (v0.4.1 best) | 14/20 | 5/20 | **15/20** | **3/20** | 2/20 | **1/20** |
 > | BC → DAgger r1b (synced labeller, C+C_rand) | 6/20 | 1/20 | 4/20 | 0/20 | 0/20 | 0/20 |
 > | BC → DAgger r1b, C-only data | 18/20 | 2/20 | 12/20 | 0/20 | 1/20 | 0/20 |
+> | **v0.4.2 BC + noisy plate-pose obs (best)** | **20/20** | **11/20** | 13/20 | 2/20 | **10/20** | **1/20** |
+> | v0.4.2 BC+pose → DAgger r1 (synced labeller) | 8/20 | 3/20 | 10/20 | 1/20 | 0/20 | 0/20 |
+> | v0.4.2 BC+pose → DAgger r1, release-sync fix | 17/20 | 5/20 | 8/20 | 2/20 | 3/20 | 0/20 |
+>
+> **v0.4.2:** with a perception-like plate estimate (`plate_pose_obs`, default off: 5 mm / 2° noise every step plus a
+> 3 mm per-episode bias), plain BC reaches C_rand det 10/20 (12/20 on fresh seeds 20-39): C_rand grasp failures and
+> collisions are gone, and what remains is plate drift. DAgger still trails BC. A second labeller bug (it never released after a
+> student-driven wipe) is fixed (`sync_release`), but the labeller's coverage-based stop is unobservable to the student.
+> CPU only (MJX env has no plate-pose obs yet). See `results/v0.4.2_plate_pose.md`.
 >
 > DAgger did not beat BC. The state-only actor has no plate pose, while the teacher's grasp point (C_rand: ±3 cm)
 > and its drift correction depend on it, so DAgger adds labels the student can't explain. PPO was skipped (gate:

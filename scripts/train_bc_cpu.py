@@ -34,6 +34,11 @@ class _ObsSpec:
     action_size = 14
 
 
+def obs_spec_for(dim):
+    from hera.actor_obs import obs_spec
+    return obs_spec(dim)
+
+
 def load_demos(specs, seed, holdout_frac=0.05, no_prev_action=False):
     S, A, EP = [], [], []
     ep_off = 0
@@ -85,7 +90,7 @@ def main():
 
     work = Path(a.work); work.mkdir(parents=True, exist_ok=True)
     tr, ho, dinfo = load_demos(a.demos, a.seed, no_prev_action=a.no_prev_action)
-    spec = _ObsSpec()
+    spec = obs_spec_for(int(tr["state"].shape[1]))
     net, _ = make_networks(spec, (256, 256, 128), (512, 256, 256))
     loss = bc_loss_fn(net, a.target_std, 0.1)
     opt = optax.chain(optax.clip_by_global_norm(1.0), optax.adamw(a.lr, weight_decay=1e-5))

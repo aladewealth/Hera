@@ -30,7 +30,9 @@ from hera.controllers.stabilizer import BimanualScriptedController
 
 
 class DAggerLabeller(BimanualScriptedController):
-    def __init__(self, env, regrasp_after=15, skip_radius=0.01, done_coverage=0.92, raster_timeout=450, **kw):
+    def __init__(self, env, regrasp_after=15, skip_radius=0.01, done_coverage=0.92, raster_timeout=450,
+                 sync_release=False, **kw):
+        self.sync_release = sync_release      # v0.4.2 end-of-episode re-sync (see _sync_release); off = v0.4.1
         # raster_timeout 450 (v0.2: 320): the raster clock also runs while the student wanders, so the v0.2 value
         # aborted the wipe in student-driven episodes; the teacher alone finishes its raster in ~170 steps.
         self.regrasp_after, self.skip_radius, self.done_coverage = regrasp_after, skip_radius, done_coverage
@@ -70,6 +72,8 @@ class DAggerLabeller(BimanualScriptedController):
                 self.left_phase = "approach"
                 self.lost = 0
                 self._ev("hold->approach")
+        if self.sync_release:
+            self._sync_release(g, ee, lip_top)
         if self.right_phase == "raster":
             if float(e.coverage) >= self.done_coverage:
                 self.right_phase = "lift"
@@ -81,6 +85,34 @@ class DAggerLabeller(BimanualScriptedController):
                 if np.linalg.norm(wps[j][:2] - ee1[:2]) < self.skip_radius and abs(wps[j][2] - ee1[2]) < 0.02:
                     self.right_idx = j
                     self._ev("raster_skip")
+
+    def _sync_release(self, g, ee_left, lip_top):
+        """v0.4.2 fix (sync_release=True): the end-of-episode phases also wait for the teacher's OWN targets.
+        Right "lift" only ends when the commanded target z is within tol of lip_top + 6 cm; a student that lifts
+        past it (or elsewhere) never satisfies that, so the right arm stayed in "lift", the left arm stayed in
+        "hold" (release needs right final/done) and ~300 post-wipe labels per episode said "keep gripping" where
+        the demos say "release and park" (v0.4.2 DAgger round 1: left-grip-closed labels at t 300-600 were
+        75-100 % vs 0-3 % in demos). Re-sync on the real state:
+          * right lift -> final   when the real sponge tool is at/above lift height;
+          * right final -> done   when the real tool is within 2 cm of right_final_pos;
+          * left hold -> release  when the wipe is over (coverage >= done_coverage, right past raster) and the grasp
+            has been gone for regrasp_after steps (the student already let go);
+          * left lift -> park     when the real tool is at/above its lift height;
+          * left park -> done     when the real tool is within 2 cm of left_park_pos."""
+        e, cfg = self.env, self.env.cfg
+        ee_right = e.data.site_xpos[e.ids.ee_sites[1]]
+        if self.right_phase == "lift" and ee_right[2] >= lip_top + 0.06 - self.tol:
+            self.right_phase = "final"; self._ev("right lift->final(state)")
+        elif self.right_phase == "final" and np.linalg.norm(ee_right - np.array(cfg.right_final_pos)) < 0.02:
+            self.right_phase = "done"; self._ev("right final->done(state)")
+        ph = self.left_phase
+        if ph == "hold" and self.right_phase in ("lift", "final", "done") and not g \
+                and self.lost >= self.regrasp_after and float(e.coverage) >= self.done_coverage:
+            self.left_phase, self.counter = "release", 0; self._ev("left hold->release(state)")
+        elif ph == "lift" and ee_left[2] >= lip_top + 0.06 - self.tol:
+            self.left_phase = "park"; self._ev("left lift->park(state)")
+        elif ph == "park" and np.linalg.norm(ee_left - np.array(cfg.left_park_pos)) < 0.02:
+            self.left_phase = "done"; self._ev("left park->done(state)")
 
     def act(self) -> np.ndarray:
         self._sync()

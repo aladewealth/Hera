@@ -1,0 +1,32 @@
+{
+ "plate_pose": true,
+ "obs_dim": 75,
+ "noise": 0.1,
+ "seeds": "1000..1127",
+ "keep_failed": true,
+ "wall_s": 68.4,
+ "workers": 2,
+ "kept_episodes": 128,
+ "kept_steps": 76800,
+ "per_condition": {
+  "C": {
+   "episodes": 128,
+   "success": 122,
+   "coverage_mean": 0.9888392857142857,
+   "grasp_frac_mean": 0.34705729166666666,
+   "teacher_grasp_established": 128,
+   "safety_stops": 0,
+   "violations": {},
+   "max_drift_mm_mean": 11.964258464338764,
+   "steps_mean": 600.0,
+   "failed_seeds": [
+    1011,
+    1025,
+    1051,
+    1059,
+    1071,
+    1089
+   ]
+  }
+ }
+}

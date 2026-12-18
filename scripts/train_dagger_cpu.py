@@ -75,6 +75,7 @@ def main():
     ap.add_argument("--obs-noise", type=float, default=0.02)
     ap.add_argument("--eval-every", type=int, default=500)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--demo-seed", type=int, default=0, help="held-out split seed of the demos (= the BC run)")
     ap.add_argument("--max-wall", type=float, default=95.0)
     a = ap.parse_args()
 
@@ -90,13 +91,15 @@ def main():
         dtr, dho, dinfo, gtr, gho, ginfo = pickle.load(open(cache, "rb"))
     else:
         t0 = time.time()
-        dtr, dho, dinfo = load_demos(a.demos, 0, no_prev_action=True)       # seed 0 = bc_noprev's split
+        dtr, dho, dinfo = load_demos(a.demos, a.demo_seed, no_prev_action=True)   # same split as the BC run
         gtr, gho, ginfo = load_dagger(a.dagger, a.w_unrecoverable, a.w_crand, a.seed,
                                        conds=a.conds.split(",") if a.conds else None)
         pickle.dump((dtr, dho, dinfo, gtr, gho, ginfo), open(cache, "wb"), protocol=4)
         print(f"data loaded + cached in {time.time() - t0:.0f}s: {ginfo}", flush=True)
         return                                         # train in the next call (fresh time budget)
-    net, _ = make_networks(_ObsSpec(), (256, 256, 128), (512, 256, 256))
+    from hera.actor_obs import obs_spec
+    assert dtr["state"].shape[1] == gtr["state"].shape[1], (dtr["state"].shape, gtr["state"].shape)
+    net, _ = make_networks(obs_spec(int(dtr["state"].shape[1])), (256, 256, 128), (512, 256, 256))
     loss = bc_loss_fn(net, 0.25, 0.1)
     opt = optax.chain(optax.clip_by_global_norm(1.0), optax.adamw(a.lr, weight_decay=1e-5))
     ck = work / "state.pkl"

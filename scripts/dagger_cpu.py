@@ -20,6 +20,9 @@ Resumable: one .npz per episode in --out (skipped if present); each call stops a
 
   python scripts/dagger_cpu.py --params params.pkl --round 1 --plan C_rand:sto:0:48,C:det:0:16 --out dir
   python scripts/dagger_cpu.py --summarize dir
+v0.4.2: --cam-params P runs the overhead-depth student (hera/cam_policy.py) with the env flag overhead_depth on
+(64x64, every 4 steps) and also stores the depth frames (`depth`, `depth_idx`). --merge-cam DIR --merge-out X.npz
+packs the episodes into one training file for scripts/train_bc_cam.py --dagger (weight = recoverable label).
 """
 from __future__ import annotations
 
@@ -42,10 +45,20 @@ PREV_A = slice(44, 58)
 STO_STD = 0.1
 _MU = None
 _ENV_OVER = {}
+_CAM = False
+CAM_ENV_KW = dict(overhead_depth=True, overhead_depth_size=64, overhead_depth_every=4)
 
 
-def _init(params):
-    global _MU, _ENV_OVER
+def _init(params, cam=False):
+    global _MU, _ENV_OVER, _CAM
+    _CAM = cam
+    if cam:
+        import pickle
+        from hera.cam_policy import make_infer
+        cp, cn = pickle.load(open(params, "rb"))
+        _MU = make_infer(cp, cn)
+        _ENV_OVER = dict(CAM_ENV_KW)
+        return
     sys.path.insert(0, str(ROOT / "scripts"))
     from eval_bc_cpu import load_actor
     from hera.actor_obs import plate_pose_overrides
@@ -76,6 +89,7 @@ def run_episode(job):
     u = env.unwrapped
     obs, info = env.reset(seed=seed)
     ctl = DAggerLabeller(env, sync_release=sync_release)
+    D, DI = [], []
     rng = np.random.default_rng(424_242 + seed)
     T = u.cfg.max_episode_steps
     std = STO_STD if mode == "sto" else 0.0
@@ -89,8 +103,15 @@ def run_episode(job):
             chk_t.append(t); chk_ok.append(r["ok"]); chk_strict.append(r["strict"]); chk_viol.append(r["viol"])
         s = actor_state(obs)
         a_t = np.asarray(ctl.act(), dtype=np.float64)      # label (advances the teacher's phase on the real state)
-        sn = s.copy(); sn[PREV_A] = 0.0
-        loc, _ = _MU(sn)
+        if _CAM:
+            img = obs["overhead_depth"][..., 0]
+            if not D or t % u.cfg.overhead_depth_every == 0:
+                D.append(img.copy())
+            DI.append(len(D) - 1)
+            loc, _ = _MU(obs)
+        else:
+            sn = s.copy(); sn[PREV_A] = 0.0
+            loc, _ = _MU(sn)
         a_s = np.tanh(np.asarray(loc, np.float64) + std * rng.standard_normal(14))
         use_teacher = beta > 0 and rng.random() < beta
         a = np.clip(a_t, -1, 1) if use_teacher else a_s
@@ -111,7 +132,8 @@ def run_episode(job):
     tmp = outp + ".tmp.npz"
     np.savez_compressed(tmp, state=np.stack(S), label=np.stack(L), executed=np.stack(X),
                         teacher_step=np.asarray(SRC), recoverable=ok, recoverable_strict=strict,
-                        cond=np.full(n, cond), meta=json.dumps(meta))
+                        cond=np.full(n, cond), meta=json.dumps(meta),
+                        **(dict(depth=np.stack(D), depth_idx=np.asarray(DI, np.int32)) if _CAM else {}))
     Path(tmp).rename(outp)
     env.close()
     return meta
@@ -148,7 +170,24 @@ def main():
     ap.add_argument("--max-wall", type=float, default=95.0)
     ap.add_argument("--out")
     ap.add_argument("--summarize")
+    ap.add_argument("--cam-params", default=None)
+    ap.add_argument("--merge-cam", default=None)
+    ap.add_argument("--merge-out", default=None)
     a = ap.parse_args()
+    if a.merge_cam:
+        S, L, D, DI, EP, W = [], [], [], [], [], []
+        off = 0
+        for i, f in enumerate(sorted(Path(a.merge_cam).glob("ep_*.npz"))):
+            if f.name.endswith(".tmp.npz"):
+                continue
+            d = np.load(f)
+            S.append(d["state"]); L.append(d["label"]); D.append(d["depth"]); DI.append(d["depth_idx"] + off)
+            EP.append(np.full(len(d["state"]), i, np.int32)); W.append(d["recoverable"].astype(np.float32))
+            off += len(d["depth"])
+        np.savez(a.merge_out, state=np.concatenate(S), action=np.concatenate(L), depth=np.concatenate(D),
+                 depth_idx=np.concatenate(DI), episode=np.concatenate(EP), weight=np.concatenate(W))
+        print(dict(episodes=len(S), labels=int(sum(len(x) for x in S)), kept=float(np.concatenate(W).sum())))
+        return
     if a.summarize:
         s = summarize(a.summarize)
         Path(a.summarize, "summary.json").write_text(json.dumps(s, indent=1))
@@ -169,7 +208,8 @@ def main():
         return
     t0 = time.time()
     ctx = get_context("spawn")
-    with ctx.Pool(a.workers, initializer=_init, initargs=(a.params,)) as pool:
+    cam = a.cam_params is not None
+    with ctx.Pool(a.workers, initializer=_init, initargs=(a.cam_params if cam else a.params, cam)) as pool:
         it = pool.imap_unordered(run_episode, jobs)
         done = 0
         for m in it:

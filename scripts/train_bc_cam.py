@@ -19,15 +19,19 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from hera.cam_policy import KEEP, fit_norm, make_model, random_shift  # noqa: E402
+from hera.cam_policy import KEEP, PREV_A, fit_norm, make_model, make_residual_model, random_shift, residual_from_bc  # noqa: E402,E501
 
 
-def load(paths, seed, holdout_frac=0.05):
+def load(paths, seed, holdout_frac=0.05, residual=False):
     S, A, D, DI, EP, W = [], [], [], [], [], []
     ep_off = d_off = 0
     for p in paths.split(","):
         d = np.load(p)
-        S.append(d["state"][:, KEEP]); A.append(d["action"])
+        if residual:
+            x = d["state"].copy(); x[:, PREV_A] = 0.0; S.append(x)
+        else:
+            S.append(d["state"][:, KEEP])
+        A.append(d["action"])
         D.append(d["depth"]); DI.append(d["depth_idx"] + d_off); EP.append(d["episode"] + ep_off)
         W.append(d["weight"] if "weight" in d else np.ones(len(d["state"]), np.float32))
         ep_off += int(d["episode"].max()) + 1; d_off += len(d["depth"])
@@ -45,6 +49,8 @@ def main():
     ap.add_argument("--dagger-frac", type=float, default=0.3)
     ap.add_argument("--init", default=None, help="warm start from a params pickle (keeps its normaliser)")
     ap.add_argument("--work", required=True)
+    ap.add_argument("--residual-from", default=None,
+                    help="bc_noprev params pickle: warm-started residual arch (hera/cam_policy.py)")
     ap.add_argument("--total-steps", type=int, default=8000)
     ap.add_argument("--batch", type=int, default=128)
     ap.add_argument("--lr", type=float, default=5e-4)
@@ -59,9 +65,11 @@ def main():
     import optax
 
     work = Path(a.work); work.mkdir(parents=True, exist_ok=True)
-    dm = load(a.demos, a.seed)
-    dg = load(a.dagger, a.seed + 7) if a.dagger else None
-    model = make_model()
+    res = bool(a.residual_from) or (a.init is not None and pickle.load(open(a.init, "rb"))[1].get("arch") == "residual")
+    dm = load(a.demos, a.seed, residual=res)
+    dg = load(a.dagger, a.seed + 7, residual=res) if a.dagger else None
+    model = make_residual_model() if res else make_model()
+    SD = 70 if res else 56
     opt = optax.chain(optax.clip_by_global_norm(1.0), optax.adamw(a.lr, weight_decay=1e-5))
     ck = work / "state.pkl"
     if ck.exists():
@@ -69,6 +77,8 @@ def main():
     else:
         if a.init:
             p0, norm = pickle.load(open(a.init, "rb"))
+        elif a.residual_from:
+            p0, norm = residual_from_bc(a.residual_from, jax.random.PRNGKey(a.seed))
         else:
             norm = fit_norm(dm["S"][~dm["ho"]])
             p0 = model.init(jax.random.PRNGKey(a.seed), jp.zeros((1, 56)), jp.zeros((1, 64, 64, 1)))
@@ -94,7 +104,9 @@ def main():
     def sample(src, k, n):
         ki, kn, ks = jax.random.split(k, 3)
         idx = jax.random.randint(ki, (n,), 0, src["S"].shape[0])
-        s = src["S"][idx] + a.obs_noise * jax.random.normal(kn, (n, 56))
+        s = src["S"][idx] + a.obs_noise * jax.random.normal(kn, (n, SD))
+        if res:
+            s = s.at[:, PREV_A].set(0.0)
         img = src["D"][src["DI"][idx]].astype(jp.float32)[..., None] / 255.0
         return s, random_shift(ks, img), src["A"][idx], src["W"][idx]
 

@@ -32,3 +32,25 @@ def test_random_shift_shape_and_bounds():
     img = jp.arange(2 * 64 * 64, dtype=jp.float32).reshape(2, 64, 64, 1)
     out = random_shift(jax.random.PRNGKey(0), img)
     assert out.shape == img.shape
+
+
+def test_residual_init_equals_bc_noprev():
+    """At init the residual camera actor is exactly the bc_noprev actor (zero-initialised image injection)."""
+    import sys
+    import jax
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / "scripts"))
+    from eval_bc_cpu import load_actor
+    from hera.cam_policy import residual_from_bc
+    P = root / "results/v0.4.1_bc_cpu/params_bc_noprev.pkl"
+    p, n = residual_from_bc(str(P), jax.random.PRNGKey(0))
+    mu_bc, _ = load_actor(str(P))
+    mu_r = make_infer(p, n)
+    env = gym.make(hera.ENV_ID, config=str(root / "configs/condition_C_randomized.json"), overhead_depth=True)
+    obs, _ = env.reset(seed=3)
+    for _ in range(3):
+        s = np.concatenate([obs["proprioception"], obs["contact"]]).astype(np.float32)
+        s[44:58] = 0.0
+        a, b = np.asarray(mu_bc(s)[0]), np.asarray(mu_r(obs)[0])
+        np.testing.assert_allclose(a, b, atol=1e-5)
+        obs, *_ = env.step(np.tanh(a))

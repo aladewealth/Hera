@@ -135,6 +135,18 @@ class HERAConfig:
     image_size: int = 96
     vision_camera: str = "hera_view"   # hera_top is mostly occluded by the arms
     render_camera: str = "hera_view"
+    # v0.4.2: optional overhead depth image for the actor (default off -> obs unchanged). A height map seen from the
+    # existing hera_top camera, computed with mj_multiRay (CPU ray casting, no GL: software-GL rendering of this
+    # scene costs ~0.2-0.8 s per 64x64 frame on the 2-core box). Pixel = sqrt(clip(height above z=0 / range, 0, 1))
+    # * 255 (sqrt so the ~1-2 cm plate lip is visible next to 0.35 m arms), uint8, shape (S, S, 1); refreshed every
+    # `overhead_depth_every` env steps and held in between (camera rate = control_hz / every). Rays see geom groups
+    # 0 (plate, sponge, floor) and 3 (table, arm collision meshes); the visual-only duplicate meshes (1, 2) are
+    # skipped for cost. Pure read of the simulator state: it never changes the dynamics.
+    overhead_depth: bool = False
+    overhead_depth_size: int = 64
+    overhead_depth_every: int = 4
+    overhead_depth_range: float = 0.40   # [m] height mapped to 255
+    overhead_depth_camera: str = "hera_top"
     render_size: tuple = (480, 360)
     shadow_size: int = 0                # 0 = no shadows (software GL: ~0.3 s/frame vs ~2 s at 1024)
     # v0.2 visuals. "basic" = the cheap v0.1 look (training, tests, the 96x96 policy camera). "showcase" adds a
@@ -149,6 +161,7 @@ class HERAConfig:
         assert self.observation_mode in OBS_MODES, self.observation_mode
         assert self.condition in CONDITIONS, self.condition
         assert self.visual_style in ("basic", "showcase"), self.visual_style
+        assert 8 <= self.overhead_depth_size <= 84 and self.overhead_depth_every >= 1
         if self.condition == "A":
             assert self.curriculum == "plate_fixed", "condition A is the pinned plate (curriculum plate_fixed)"
         if self.condition in ("B", "C") and self.curriculum == "plate_fixed":

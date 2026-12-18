@@ -62,6 +62,10 @@ class HERADualArmPlateCleanEnv(gym.Env):
                 spaces["plate_pose"] = gym.spaces.Box(-1.0, 1.0, (self.plate_pose_dim,), np.float32)
         if cfg.observation_mode in ("vision", "multimodal"):
             spaces["vision"] = gym.spaces.Box(0, 255, (cfg.image_size, cfg.image_size, 3), np.uint8)
+        if cfg.overhead_depth:
+            S = cfg.overhead_depth_size
+            spaces["overhead_depth"] = gym.spaces.Box(0, 255, (S, S, 1), np.uint8)
+        self._depth_rays = self._depth_img = None
         self.observation_space = gym.spaces.Dict(spaces)
 
         self._ws_lo, self._ws_hi = np.array(cfg.workspace_lo), np.array(cfg.workspace_hi)
@@ -136,6 +140,7 @@ class HERADualArmPlateCleanEnv(gym.Env):
         self.targets = [(d.site_xpos[s].copy(), d.site_xmat[s].reshape(3, 3).copy()) for s in ids.ee_sites]
         self.prev_action = np.zeros(self.action_dim)
         self.steps, self.interventions = 0, 0
+        self._depth_img = None
         self.ik.limit_clips = 0
         self.plate_xy0, self.plate_yaw0 = d.xpos[ids.plate_body][:2].copy(), self._plate_yaw()
         self._recolor()
@@ -396,8 +401,45 @@ class HERADualArmPlateCleanEnv(gym.Env):
         self._vision_renderer.update_scene(self.data, self.cfg.vision_camera)
         return self._vision_renderer.render().copy()
 
+    def _overhead_depth_rays(self):
+        """Per-pixel ray directions of a pinhole camera (row 0 = image top), in world frame; the camera is static."""
+        cfg, m = self.cfg, self.model
+        cid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_CAMERA, cfg.overhead_depth_camera)
+        assert cid >= 0, cfg.overhead_depth_camera
+        assert m.cam_bodyid[cid] == 0, "overhead depth camera must be fixed to the world"
+        S = cfg.overhead_depth_size
+        h = np.tan(np.deg2rad(m.cam_fovy[cid]) / 2)
+        u = ((np.arange(S) + 0.5) / S * 2 - 1) * h
+        X, Y = np.meshgrid(u, -u)
+        dirs_cam = np.stack([X, Y, -np.ones_like(X)], -1).reshape(-1, 3)   # camera looks along -z_cam
+        mujoco.mj_kinematics(m, self.data)
+        R = self.data.cam_xmat[cid].reshape(3, 3)
+        dirs = dirs_cam @ R.T
+        # ray parameter x is in units of |dir|; height = cam_z + x * dir_z
+        return self.data.cam_xpos[cid].copy(), np.ascontiguousarray(dirs.reshape(-1)), dirs[:, 2].copy()
+
+    def overhead_depth_image(self):
+        """Fresh (S, S, 1) uint8 height map from the overhead camera (geom groups 0 and 3, static geoms included)."""
+        cfg = self.cfg
+        if self._depth_rays is None:
+            self._depth_rays = self._overhead_depth_rays()
+        pnt, vec, dz = self._depth_rays
+        n = dz.shape[0]
+        gid = np.zeros(n, np.int32)
+        dist = np.zeros(n)
+        mujoco.mj_multiRay(self.model, self.data, pnt, vec, np.array([1, 0, 0, 1, 0, 0], np.uint8), 1, -1,
+                           gid, dist, None, n, 10.0)
+        z = np.where(gid >= 0, pnt[2] + dist * dz, 0.0)
+        img = np.sqrt(np.clip(z / cfg.overhead_depth_range, 0.0, 1.0)) * 255.0
+        S = cfg.overhead_depth_size
+        return np.round(img).astype(np.uint8).reshape(S, S, 1)
+
     def _get_obs(self):
         obs = {}
+        if self.cfg.overhead_depth:
+            if self._depth_img is None or self.steps % self.cfg.overhead_depth_every == 0:
+                self._depth_img = self.overhead_depth_image()
+            obs["overhead_depth"] = self._depth_img.copy()
         if "proprioception" in self.observation_space.spaces:
             obs["proprioception"] = self._proprio()
             obs["contact"] = self._contact_features()

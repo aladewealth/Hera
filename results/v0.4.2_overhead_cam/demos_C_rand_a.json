@@ -1,0 +1,33 @@
+{
+ "noise": 0.1,
+ "seeds": "1000..1079",
+ "keep_failed": false,
+ "wall_s": 507.9,
+ "workers": 2,
+ "overhead_depth": {
+  "overhead_depth": true,
+  "overhead_depth_size": 64,
+  "overhead_depth_every": 4
+ },
+ "kept_episodes": 76,
+ "kept_steps": 45600,
+ "per_condition": {
+  "C_rand": {
+   "episodes": 80,
+   "success": 76,
+   "coverage_mean": 0.9731100518263742,
+   "grasp_frac_mean": 0.34602083333333333,
+   "teacher_grasp_established": 80,
+   "safety_stops": 0,
+   "violations": {},
+   "max_drift_mm_mean": 10.966511401388848,
+   "steps_mean": 600.0,
+   "failed_seeds": [
+    1001,
+    1010,
+    1011,
+    1068
+   ]
+  }
+ }
+}

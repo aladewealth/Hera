@@ -1,0 +1,7 @@
+A      det 12/20 cov 93.1 grasp 0.36 stops 1 {'arm_collision': 1} drift_med 1mm fails {'success': 12, 'safety stop: arm_collision': 1, 'missed wipe coverage': 6, 'arms not released at end': 1}
+A      sto  5/20 cov 78.2 grasp 0.39 stops 2 {'arm_collision': 2} drift_med 1mm fails {'missed wipe coverage': 8, 'success': 5, 'arms not released at end': 5, 'safety stop: arm_collision': 2}
+C      det  6/20 cov 88.0 grasp 0.34 stops 0 {} drift_med 22mm fails {'plate not stabilized (drift over tolerance)': 13, 'success': 6, 'missed wipe coverage': 1}
+C      sto  0/20 cov 64.9 grasp 0.31 stops 1 {'arm_collision': 1} drift_med 32mm fails {'missed wipe coverage': 3, 'never grasped': 2, 'plate not stabilized (drift over tolerance)': 14, 'safety stop: arm_collision': 1}
+C_rand det  2/20 cov 41.2 grasp 0.16 stops 2 {'arm_collision': 2} drift_med 23mm fails {'missed wipe coverage': 4, 'success': 2, 'safety stop: arm_collision': 2, 'never grasped': 2, 'plate not stabilized (drift over tolerance)': 10}
+C_rand sto  1/20 cov 40.3 grasp 0.16 stops 2 {'arm_collision': 2} drift_med 32mm fails {'never grasped': 5, 'plate not stabilized (drift over tolerance)': 12, 'safety stop: arm_collision': 2, 'success': 1}
+EVAL_DONE

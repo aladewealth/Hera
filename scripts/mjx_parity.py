@@ -28,11 +28,12 @@ def main():
     p.add_argument("--conditions", default="A,C,C_rand")
     p.add_argument("--seeds", default="0,1,2")
     p.add_argument("--out", default=str(ROOT / "results" / "v0.3_mjx_parity.json"))
+    p.add_argument("--calib", default=None, help="v0.4.3 MJX contact calibration (hera.mjx.calib preset, e.g. cpu_match)")
     a = p.parse_args()
     out = Path(a.out)
     results = json.loads(out.read_text()) if out.exists() else {"tolerances": TOL, "runs": []}
     for cond in a.conditions.split(","):
-        env = HeraMJXEnv(str(ROOT / CONFIGS[cond]), shaping=None)     # reuse one env (one jit) per condition
+        env = HeraMJXEnv(str(ROOT / CONFIGS[cond]), shaping=None, calib=a.calib)   # one env (one jit) per condition
         for seed in [int(s) for s in a.seeds.split(",")]:
             t = time.time()
             r = run_pair(str(ROOT / CONFIGS[cond]), seed, env=env)

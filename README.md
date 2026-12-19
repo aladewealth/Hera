@@ -26,6 +26,13 @@ Research question: **how much manipulation skill can a compact policy learn on a
 > student-driven wipe) is fixed (`sync_release`), but the labeller's coverage-based stop is unobservable to the student.
 > CPU only (MJX env has no plate-pose obs yet). See `results/v0.4.2_plate_pose.md`.
 >
+> **v0.4.3 MJX contact calibration (`HeraMJXEnv(..., calib="cpu_match")`, opt-in; default unchanged):** the MJX
+> sponge-plate contact used the sponge's own solref/solimp/friction instead of CPU MuJoCo's mixed values, a pyramidal
+> instead of an elliptic cone, and its sponge-force obs was sign-flipped (pair order capsule→plate vs CPU's
+> plate→sponge). Fixed behind the flag, with a dynamic parity test. bc_pose det in MJX on matched seeds: A 0→20/20,
+> C 0→20/20, C_rand 0→14/20 (CPU 20 / 13 / 10). C and C_rand are still too optimistic: MJX plate drift is ~15 % lower than CPU's.
+> See `results/v0.4.3_mjx_calibration.md`.
+>
 > **v0.4.2 PPO from bc_pose (MJX, CPU-rechecked):** the plate-pose obs is ported to MJX (exact, CPU/MJX parity 6/6), and
 > an mjx 4.1.0 plane-cylinder contact bug that launched the plate on ~1/3 of C_rand resets is fixed. Constrained PPO
 > (std 0.1-0.2, KL floor 0.3, collision penalty, critic warm-up, stillness reward) **did not beat bc_pose**: the final

@@ -1,0 +1,83 @@
+{
+ "cond": "C",
+ "seed": 0,
+ "mode": "teacher",
+ "cpu": {
+  "end": "",
+  "summary": {
+   "steps": 300,
+   "contact_frac": 0.45666666666666667,
+   "fn_mean_in_contact": 4.4611981190209935,
+   "fn_p90": 6.58713632898995,
+   "win_frac_of_contact": 1.0,
+   "vtan_ok_frac_of_win": 1.0,
+   "cov_end": 0.9880952380952381,
+   "drift_end": 0.35507084903174646,
+   "drift_max": 8.594778340850908,
+   "pad_mean": 20.637691999875674,
+   "grasp_frac": 0.69,
+   "ptab_mean": 4.677899624670871,
+   "cov@100": 0.0,
+   "drift@100": 0.3,
+   "cov@150": 0.321,
+   "drift@150": 8.6,
+   "cov@200": 0.536,
+   "drift@200": 6.1,
+   "cov@250": 0.845,
+   "drift@250": 4.9,
+   "cov@299": 0.988,
+   "drift@299": 0.4
+  }
+ },
+ "mjx": {
+  "default": {
+   "calib": {
+    "cone": "pyramidal",
+    "iterations": null,
+    "ls_iterations": null,
+    "sponge_params": "sponge",
+    "sponge_solref": null,
+    "sponge_solimp": null,
+    "sponge_friction": null,
+    "sponge_table": true,
+    "pad_condim": 3,
+    "pad_mix_cpu": false
+   },
+   "end": "",
+   "summary": {
+    "steps": 300,
+    "contact_frac": 0.37,
+    "fn_mean_in_contact": 6.226776214333268,
+    "fn_p90": 10.729913711547852,
+    "win_frac_of_contact": 0.990990990990991,
+    "vtan_ok_frac_of_win": 1.0,
+    "cov_end": 1.0,
+    "drift_end": 0.826873779296875,
+    "drift_max": 13.398950576782227,
+    "pad_mean": 21.415821777780852,
+    "grasp_frac": 0.69,
+    "ptab_mean": 4.480196256637573,
+    "cov@100": 0.0,
+    "drift@100": 0.9,
+    "cov@150": 0.333,
+    "drift@150": 10.6,
+    "cov@200": 0.631,
+    "drift@200": 2.0,
+    "cov@250": 0.929,
+    "drift@250": 3.0,
+    "cov@299": 1.0,
+    "drift@299": 0.8
+   },
+   "gap": {
+    "fn_maxabs": 8.845610251583874,
+    "fn_meanabs": 1.1948382231744645,
+    "cov_maxabs": 0.13095242068881086,
+    "cov_meanabs": 0.03321429140097092,
+    "drift_maxabs": 6.728872840529341,
+    "drift_meanabs": 1.2155601680194914,
+    "fn_ratio_in_contact": 1.1908848175711648,
+    "n_compared": 300
+   }
+  }
+ }
+}

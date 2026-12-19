@@ -112,7 +112,7 @@ class HeraMJXEnv(BraxEnv):
     def __init__(self, config=None, shaping: Shaping | None = Shaping(), episode_length: int | None = None,
                  iterations: int = 8, ls_iterations: int = 8, max_geom_pairs: int = 8, max_contact_points: int = 24,
                  n_substeps: int | None = None, timestep: float | None = None, zero_prev_action_obs: bool = False,
-                 rand_prob: float | None = None, **overrides):
+                 rand_prob: float | None = None, calib=None, **overrides):
         self.cfg = cfg = HERAConfig.from_any(config, **overrides)
         if cfg.condition not in ("A", "C"):
             raise ValueError("the MJX port covers conditions A (pinned) and C (free + grip), incl. C+randomized")
@@ -120,7 +120,11 @@ class HeraMJXEnv(BraxEnv):
         self.episode_length = int(episode_length or cfg.max_episode_steps)
         self.mj_model, self.si, self.cpu_model = build_mjx_model(
             cfg, iterations=iterations, ls_iterations=ls_iterations, max_geom_pairs=max_geom_pairs,
-            max_contact_points=max_contact_points, timestep=timestep)
+            max_contact_points=max_contact_points, timestep=timestep, calib=calib)
+        # v0.4.3: MJX contact calibration towards the CPU env (hera.mjx.calib; None = v0.4.2 model, bit for bit)
+        from hera.mjx.calib import DEFAULT as _CAL_DEFAULT, resolve as _cal_resolve
+        self.calib = _cal_resolve(calib)
+        self._generic_contacts = self.calib != _CAL_DEFAULT
         self.mjx_model = mjx.put_model(self.mj_model)
         self.n_substeps = int(n_substeps or max(1, round(cfg.control_dt / self.mj_model.opt.timestep)))
         self.pinned = cfg.curriculum == "plate_fixed"
@@ -425,12 +429,15 @@ class HeraMJXEnv(BraxEnv):
         efc = d._impl.efc_force
         g1, g2 = con.geom[:, 0], con.geom[:, 1]
         addr = con.efc_address
-        valid = (addr >= 0) & (con.dim == 3)
-        rows = jp.clip(addr, 0)[:, None] + jp.arange(4)[None]
-        pyr = efc[rows] * valid[:, None]
-        fn = pyr.sum(-1)
-        ft1 = (pyr[:, 0] - pyr[:, 1]) * con.friction[:, 0]
-        ft2 = (pyr[:, 2] - pyr[:, 3]) * con.friction[:, 1]
+        if self._generic_contacts:
+            fn, ft1, ft2, valid = self._contact_forces_generic(con, efc)
+        else:                                            # v0.4.2 path (pyramidal, condim 3), kept bit-identical
+            valid = (addr >= 0) & (con.dim == 3)
+            rows = jp.clip(addr, 0)[:, None] + jp.arange(4)[None]
+            pyr = efc[rows] * valid[:, None]
+            fn = pyr.sum(-1)
+            ft1 = (pyr[:, 0] - pyr[:, 1]) * con.friction[:, 0]
+            ft2 = (pyr[:, 2] - pyr[:, 3]) * con.friction[:, 1]
         f_world = jp.einsum("ci,cij->cj", jp.stack([fn, ft1, ft2], -1), con.frame.reshape(-1, 3, 3))
         active = valid & (con.dist < 0)
         isin = lambda g, s: jp.any(g[:, None] == s[None], axis=1)
@@ -445,7 +452,11 @@ class HeraMJXEnv(BraxEnv):
             return (jp.sum(fn * mk), jp.sum(f_world * mk[:, None], 0), jp.sum(mask & active))
 
         sp_fn, sp_fw, sp_n = agg(sponge_plate)
+        if self._generic_contacts and self.calib.sponge_force_sign != 1.0:
+            sp_fw = sp_fw * self.calib.sponge_force_sign          # v0.4.3: CPU contact-ordering sign (see calib)
         lp_fn, lp_fw, lp_n = agg(left_plate)
+        if self._generic_contacts and self.calib.left_count_cap is not None:
+            lp_n = jp.minimum(lp_n, self.calib.left_count_cap)    # v0.4.3: CPU-like contact count (see calib)
         finger_f = jp.stack([jp.sum(fn * (pm & valid)) for pm in pad_plate])
         fmax = jp.max(jp.where(robot & valid, jnp_abs(fn), 0.0))
         lo, hi = self.cfg.clean_force_window
@@ -453,6 +464,21 @@ class HeraMJXEnv(BraxEnv):
                     finger_f=finger_f, grasped=jp.all(finger_f >= self.cfg.grasp_min_force),
                     sponge_contact=sp_n > 0, sponge_in_window=(sp_n > 0) & (sp_fn >= lo) & (sp_fn <= hi),
                     robot_plate=jp.any((sponge_plate | left_plate) & active), fmax=fmax)
+
+    def _contact_forces_generic(self, con, efc):
+        """v0.4.3: normal / tangential contact forces for any cone and condim 3 or 4 (as mj_contactForce)."""
+        addr = con.efc_address
+        valid = (addr >= 0) & (con.dim >= 3)
+        base = jp.clip(addr, 0)[:, None]
+        if self.mj_model.opt.cone == mujoco.mjtCone.mjCONE_ELLIPTIC:
+            r = efc[base + jp.arange(3)[None]] * valid[:, None]
+            return r[:, 0], r[:, 1], r[:, 2], valid
+        nrow = 2 * (con.dim - 1)                         # pyramid edges: 4 (condim 3) or 6 (condim 4)
+        r = efc[base + jp.arange(6)[None]] * (valid[:, None] & (jp.arange(6)[None] < nrow[:, None]))
+        fn = r.sum(-1)
+        ft1 = (r[:, 0] - r[:, 1]) * con.friction[:, 0]
+        ft2 = (r[:, 2] - r[:, 3]) * con.friction[:, 1]
+        return fn, ft1, ft2, valid
 
     def _clean(self, m, d, c, feats):
         cfg, si = self.cfg, self.si

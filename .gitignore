@@ -12,3 +12,4 @@ data/
 hera_frames/
 hera_demos/
 *.npz
+logs/

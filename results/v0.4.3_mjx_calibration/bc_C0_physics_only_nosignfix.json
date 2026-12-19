@@ -1,0 +1,84 @@
+{
+ "cond": "C",
+ "seed": 0,
+ "mode": "bc",
+ "cpu": {
+  "end": "",
+  "summary": {
+   "steps": 400,
+   "contact_frac": 0.3825,
+   "fn_mean_in_contact": 4.63985783652703,
+   "fn_p90": 6.640866202691126,
+   "win_frac_of_contact": 0.9934640522875817,
+   "vtan_ok_frac_of_win": 0.993421052631579,
+   "cov_end": 1.0,
+   "drift_end": 11.811155322918028,
+   "drift_max": 16.255762526417183,
+   "pad_mean": 15.898286869601737,
+   "grasp_frac": 0.5475,
+   "ptab_mean": 4.134472872455653,
+   "cov@100": 0.0,
+   "drift@100": 2.5,
+   "cov@150": 0.333,
+   "drift@150": 13.4,
+   "cov@200": 0.524,
+   "drift@200": 3.8,
+   "cov@250": 0.762,
+   "drift@250": 14.9,
+   "cov@299": 1.0,
+   "drift@299": 12.4
+  }
+ },
+ "mjx": {
+  "cpu_match": {
+   "calib": {
+    "cone": "elliptic",
+    "iterations": 30,
+    "ls_iterations": 20,
+    "sponge_params": "cpu_mix",
+    "sponge_solref": null,
+    "sponge_solimp": null,
+    "sponge_friction": null,
+    "sponge_table": false,
+    "pad_condim": 3,
+    "pad_mix_cpu": false
+   },
+   "end": "",
+   "summary": {
+    "steps": 400,
+    "contact_frac": 0.3375,
+    "fn_mean_in_contact": 4.161841709525497,
+    "fn_p90": 7.8628966331481935,
+    "win_frac_of_contact": 1.0,
+    "vtan_ok_frac_of_win": 0.9185185185185185,
+    "cov_end": 0.7142857313156128,
+    "drift_end": 54.87340545654297,
+    "drift_max": 55.02114486694336,
+    "pad_mean": 16.279884335398673,
+    "grasp_frac": 0.575,
+    "ptab_mean": 3.4445031778514386,
+    "cov@100": 0.0,
+    "drift@100": 2.7,
+    "cov@150": 0.321,
+    "drift@150": 27.7,
+    "cov@200": 0.333,
+    "drift@200": 49.7,
+    "cov@250": 0.56,
+    "drift@250": 49.3,
+    "cov@299": 0.714,
+    "drift@299": 54.1
+   },
+   "gap": {
+    "fn_maxabs": 4.912259527190785,
+    "fn_meanabs": 0.7574315898655939,
+    "cov_maxabs": 0.28571428429512746,
+    "cov_meanabs": 0.14345237307738334,
+    "drift_maxabs": 53.64399986717319,
+    "drift_meanabs": 25.415839283133366,
+    "fn_ratio_in_contact": 0.8310189239644027,
+    "n_compared": 400
+   }
+  }
+ },
+ "note": "per-step rows stripped. 'cpu_match' here is the pre-sign-fix preset (elliptic, 30/20 iters, CPU-mixed sponge params, no sponge-table pairs; no sponge-force sign fix, no left-count cap)."
+}

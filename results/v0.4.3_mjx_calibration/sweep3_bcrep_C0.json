@@ -1,0 +1,132 @@
+{
+ "cond": "C",
+ "seed": 0,
+ "mode": "bcrep",
+ "cpu": {
+  "end": "",
+  "summary": {
+   "steps": 400,
+   "contact_frac": 0.3825,
+   "fn_mean_in_contact": 4.63985783652703,
+   "fn_p90": 6.640866202691126,
+   "win_frac_of_contact": 0.9934640522875817,
+   "vtan_ok_frac_of_win": 0.993421052631579,
+   "cov_end": 1.0,
+   "drift_end": 11.811155322918028,
+   "drift_max": 16.255762526417183,
+   "pad_mean": 15.898286869601737,
+   "grasp_frac": 0.5475,
+   "ptab_mean": 4.134472872455653,
+   "yaw_absmax": 4.996858661504762,
+   "cov@100": 0.0,
+   "drift@100": 2.5,
+   "cov@150": 0.333,
+   "drift@150": 13.4,
+   "cov@200": 0.524,
+   "drift@200": 3.8,
+   "cov@250": 0.762,
+   "drift@250": 14.9,
+   "cov@299": 1.0,
+   "drift@299": 12.4
+  }
+ },
+ "mjx": {
+  "cpu_match": {
+   "calib": {
+    "cone": "elliptic",
+    "iterations": 30,
+    "ls_iterations": 20,
+    "sponge_params": "cpu_mix",
+    "sponge_solref": null,
+    "sponge_solimp": null,
+    "sponge_friction": null,
+    "sponge_table": false,
+    "pad_condim": 3,
+    "pad_mix_cpu": false
+   },
+   "end": "t=280 viol=arm_collision succ=False",
+   "summary": {
+    "steps": 281,
+    "contact_frac": 0.5231316725978647,
+    "fn_mean_in_contact": 4.517723673865909,
+    "fn_p90": 6.78491325378418,
+    "win_frac_of_contact": 0.9931972789115646,
+    "vtan_ok_frac_of_win": 1.0,
+    "cov_end": 1.0,
+    "drift_end": 12.556963920593262,
+    "drift_max": 16.250041961669922,
+    "pad_mean": 20.3076507710053,
+    "grasp_frac": 0.6797153024911032,
+    "ptab_mean": 4.997300517940861,
+    "yaw_absmax": 3.5736758708953857,
+    "cov@100": 0.0,
+    "drift@100": 2.4,
+    "cov@150": 0.333,
+    "drift@150": 14.4,
+    "cov@200": 0.524,
+    "drift@200": 6.1,
+    "cov@250": 0.857,
+    "drift@250": 15.6
+   },
+   "gap": {
+    "fn_maxabs": 5.064195752858929,
+    "fn_meanabs": 0.35169823294339925,
+    "cov_maxabs": 0.09523810375304453,
+    "cov_meanabs": 0.007202172686292696,
+    "drift_maxabs": 4.377532783362044,
+    "drift_meanabs": 0.800649378895381,
+    "fn_ratio_in_contact": 0.9497401070189067,
+    "n_compared": 281
+   }
+  },
+  "{\"cone\":\"elliptic\",\"iterations\":30,\"ls_iterations\":20,\"sponge_params\":\"cpu_mix\",\"sponge_table\":false,\"pad_condim\":4,\"pad_mix_cpu\":true}": {
+   "calib": {
+    "cone": "elliptic",
+    "iterations": 30,
+    "ls_iterations": 20,
+    "sponge_params": "cpu_mix",
+    "sponge_solref": null,
+    "sponge_solimp": null,
+    "sponge_friction": null,
+    "sponge_table": false,
+    "pad_condim": 4,
+    "pad_mix_cpu": true
+   },
+   "end": "t=282 viol=arm_collision succ=False",
+   "summary": {
+    "steps": 283,
+    "contact_frac": 0.5159010600706714,
+    "fn_mean_in_contact": 4.550370077564292,
+    "fn_p90": 6.808639049530029,
+    "win_frac_of_contact": 0.9931506849315068,
+    "vtan_ok_frac_of_win": 1.0,
+    "cov_end": 1.0,
+    "drift_end": 12.342100143432617,
+    "drift_max": 16.300113677978516,
+    "pad_mean": 20.414362329476294,
+    "grasp_frac": 0.6819787985865724,
+    "ptab_mean": 4.9220240823792905,
+    "yaw_absmax": 3.549859046936035,
+    "cov@100": 0.0,
+    "drift@100": 2.3,
+    "cov@150": 0.333,
+    "drift@150": 14.4,
+    "cov@200": 0.524,
+    "drift@200": 6.1,
+    "cov@250": 0.857,
+    "drift@250": 15.7
+   },
+   "gap": {
+    "fn_maxabs": 5.064195752858929,
+    "fn_meanabs": 0.35739347006074884,
+    "cov_maxabs": 0.09523810375304453,
+    "cov_meanabs": 0.006394080331901024,
+    "drift_maxabs": 4.366122432132874,
+    "drift_meanabs": 0.7976561018179588,
+    "fn_ratio_in_contact": 0.9521487467668462,
+    "n_compared": 283
+   }
+  }
+ },
+ "note": "per-step rows stripped. 'cpu_match' here is the pre-sign-fix preset (elliptic, 30/20 iters, CPU-mixed sponge params, no sponge-table pairs; no sponge-force sign fix, no left-count cap)."
+}

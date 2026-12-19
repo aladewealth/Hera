@@ -145,14 +145,20 @@ def arm_proxies(m: mujoco.MjModel, ids, spheres_per_10cm: float = 15.0, max_k: i
 
 
 def build_mjx_model(cfg: HERAConfig, iterations: int = 8, ls_iterations: int = 8, max_geom_pairs: int = 8,
-                    max_contact_points: int = 24, timestep: float | None = None):
+                    max_contact_points: int = 24, timestep: float | None = None, calib=None):
     """Returns (mj_model for MJX, MJXSceneInfo, cpu_model). The MJX model has the same qpos/qvel/ctrl layout as the
     CPU model (only geoms change), so states and renders transfer one to one."""
+    from hera.mjx.calib import cone_enum, resolve, sponge_pair_params
+    calib = resolve(calib)
+    if calib.iterations is not None:
+        iterations = calib.iterations
+    if calib.ls_iterations is not None:
+        ls_iterations = calib.ls_iterations
     cpu_model, cpu_ids = build_model(cfg)
     p_body, p_local, p_r, p_arm = arm_proxies(cpu_model, cpu_ids)
 
     spec, xy = build_spec(cfg)
-    spec.option.cone = mujoco.mjtCone.mjCONE_PYRAMIDAL
+    spec.option.cone = cone_enum(calib)          # v0.4.3: calib.cone (default pyramidal)
     spec.option.iterations = iterations
     spec.option.ls_iterations = ls_iterations
     if timestep is not None:
@@ -185,24 +191,27 @@ def build_mjx_model(cfg: HERAConfig, iterations: int = 8, ls_iterations: int = 8
                         contype=0, conaffinity=0, condim=3, group=4,
                         friction=[cfg.sponge_friction, 0.005, 0.0001])
         cap_names.append(n)
-    sp_solref, sp_solimp = list(cfg.sponge_solref), [*cfg.sponge_solimp, 0.5, 2]
+    sp_solref, sp_solimp, sp_fr = sponge_pair_params(cfg, calib)   # v0.4.3 (default: the sponge's own values)
     spec.add_pair(name="plate_table", geomname1="plate_disk", geomname2="table_plane", condim=3,
                   friction=[cfg.plate_table_friction, cfg.plate_table_friction, 0.005, 0.0001, 0.0001])
     for n in cap_names:
         spec.add_pair(name=f"{n}_plate", geomname1=n, geomname2="plate_disk", condim=3,
-                      friction=[cfg.sponge_friction, cfg.sponge_friction, 0.005, 0.0001, 0.0001],
-                      solref=sp_solref, solimp=sp_solimp)
-        spec.add_pair(name=f"{n}_table", geomname1=n, geomname2="table_plane", condim=3,
-                      friction=[cfg.sponge_friction, cfg.sponge_friction, 0.005, 0.0001, 0.0001],
-                      solref=sp_solref, solimp=sp_solimp)
+                      friction=sp_fr, solref=sp_solref, solimp=sp_solimp)
+        if calib.sponge_table:
+            spec.add_pair(name=f"{n}_table", geomname1=n, geomname2="table_plane", condim=3,
+                          friction=[cfg.sponge_friction, cfg.sponge_friction, 0.005, 0.0001, 0.0001],
+                          solref=list(cfg.sponge_solref), solimp=[*cfg.sponge_solimp, 0.5, 2])
     pads = ["left/left_pad", "left/right_pad"] if cfg.finger_pads else []
     if not pads:
         raise ValueError("the MJX port needs finger_pads=True (the pads are the only grasp contact)")
     mu = max(cfg.finger_pad_friction, cfg.plate_surface_friction)
     for pad in pads:
         for k in range(cfg.lip_segments):
-            spec.add_pair(name=f"{pad}_lip{k}", geomname1=pad, geomname2=f"lip_{k}", condim=3,
-                          friction=[mu, mu, 0.005, 0.0001, 0.0001])
+            kw = {}
+            if calib.pad_mix_cpu:      # CPU: pad (1.5, 0.01, 1e-4) vs lip (0.6, 0.005, 1e-4) -> max per component
+                kw = dict(friction=[mu, mu, 0.01, 0.0001, 0.0001])
+            spec.add_pair(name=f"{pad}_lip{k}", geomname1=pad, geomname2=f"lip_{k}", condim=calib.pad_condim,
+                          friction=kw.get("friction", [mu, mu, 0.005, 0.0001, 0.0001]))
     spec.add_numeric(name="max_geom_pairs", data=[max_geom_pairs])
     spec.add_numeric(name="max_contact_points", data=[max_contact_points])
     m = spec.compile()
